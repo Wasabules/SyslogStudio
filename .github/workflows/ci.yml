@@ -199,6 +199,15 @@ jobs:
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.1
           staticcheck -tags webkit2_41 ./...
 
+      - name: Without the webview
+        # What SyslogStudio becomes at the end of design/native-ui.md: no
+        # Wails, no WebKit, no frontend/dist. Built here so that nothing comes
+        # to need them again meanwhile.
+        run: |
+          go vet -tags nowebview .
+          staticcheck -tags nowebview .
+          go build -tags nowebview -o "$RUNNER_TEMP/syslogstudio-nowebview" .
+
       - name: go.mod is tidy
         # A stale go.mod/go.sum means the dependency set that CI resolves is not
         # the one recorded in the repo, so every other check here is verifying

@@ -1055,5 +1055,10 @@
     "resetSave": "Imposta la password",
     "resetLater": "Più tardi",
     "resetDone": "Nuova password impostata."
+  },
+  "native": {
+    "notYet": "Questa pagina non è ancora disegnata in questa finestra. Tutto ciò che mostra è nella finestra abituale: avviate SyslogStudio senza \"ui\".",
+    "lockedTitle": "Il database è cifrato",
+    "lockedText": "Questa finestra non può ancora sbloccarlo. Aprite la finestra abituale, avviando SyslogStudio senza \"ui\", e inserite lì la password."
   }
 }
