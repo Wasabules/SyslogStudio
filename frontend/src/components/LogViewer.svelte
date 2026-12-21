@@ -842,7 +842,7 @@
                             {:else if key === 'version'}
                                 <span class="col-version">{msg.version || ''}</span>
                             {:else}
-                                <span class="col-message" title={redactText(msg.message, $anonymous)}>{redactText(msg.message, $anonymous)}</span>
+                                <span class="col-message" title={redactText(msg.message, $anonymous, msg.hostname)}>{redactText(msg.message, $anonymous, msg.hostname)}</span>
                             {/if}
                         {/each}
                     </div>

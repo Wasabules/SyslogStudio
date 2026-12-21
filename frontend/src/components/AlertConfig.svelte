@@ -224,7 +224,7 @@
                 <span class="history-time">{formatTime(event.timestamp, $activeZone)}</span>
                 <span class="history-rule">{event.ruleName}</span>
                 <span class="history-sev">{event.severity}</span>
-                <span class="history-msg" title={redactText(event.message, $anonymous)}>{redactText(event.message, $anonymous)}</span>
+                <span class="history-msg" title={redactText(event.message, $anonymous, event.hostname)}>{redactText(event.message, $anonymous, event.hostname)}</span>
             </div>
         {:else}
             <div class="empty">{$_('alerts.noAlerts')}</div>
