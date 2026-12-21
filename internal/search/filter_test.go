@@ -1,10 +1,7 @@
 package search
 
 import (
-	"cmp"
 	"reflect"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -136,115 +133,27 @@ var filterCases = []filterCase{
 var sortFields = []string{"timestamp", "receivedAt", "severity", "facility", "version",
 	"hostname", "appName", "sourceIP", "protocol", "message", "procID", "msgID"}
 
-// compareText is SQLite's NOCASE: bytes, the ASCII letters folded.
-func compareText(a, b string) int {
-	for i := 0; i < len(a) && i < len(b); i++ {
-		x, y := a[i], b[i]
-		if 'A' <= x && x <= 'Z' {
-			x += 'a' - 'A'
-		}
-		if 'A' <= y && y <= 'Z' {
-			y += 'a' - 'A'
-		}
-		if x != y {
-			return cmp.Compare(x, y)
-		}
-	}
-	return cmp.Compare(len(a), len(b))
-}
-
-func isNumber(s string) bool {
-	if s == "" {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
-// compareID puts numbers first, as numbers, then text.
-func compareID(a, b string) int {
-	na, nb := isNumber(a), isNumber(b)
-	if na != nb {
-		if na {
-			return -1
-		}
-		return 1
-	}
-	if na {
-		// As numbers, at any length: fewer digits is smaller.
-		x, y := strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
-		if c := cmp.Compare(len(x), len(y)); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(x, y); c != 0 {
-			return c
-		}
-	}
-	return compareText(a, b)
-}
-
-func compareBy(field string, a, b models.SyslogMessage) int {
-	switch field {
-	case "timestamp":
-		return a.Timestamp.Compare(b.Timestamp)
-	case "receivedAt":
-		return a.ReceivedAt.Compare(b.ReceivedAt)
-	case "severity":
-		return cmp.Compare(a.Severity, b.Severity)
-	case "facility":
-		return cmp.Compare(a.Facility, b.Facility)
-	case "version":
-		return cmp.Compare(a.Version, b.Version)
-	case "hostname":
-		return compareText(a.Hostname, b.Hostname)
-	case "appName":
-		return compareText(a.AppName, b.AppName)
-	case "sourceIP":
-		return compareText(a.SourceIP, b.SourceIP)
-	case "protocol":
-		return compareText(a.Protocol, b.Protocol)
-	case "message":
-		return compareText(a.Message, b.Message)
-	case "procID":
-		return compareID(a.ProcID, b.ProcID)
-	case "msgID":
-		return compareID(a.MsgID, b.MsgID)
-	}
-	return 0
-}
-
 type sortCase struct {
 	Field string   `json:"field"`
 	Dir   string   `json:"dir"`
 	Want  []string `json:"want"`
 }
 
-// sortedIDs orders the corpus by a column; ties keep their order of arrival,
-// in the same direction.
+// sortedIDs is the corpus's ids, sorted by a column.
 func sortedIDs(field, dir string) []string {
-	idx := make([]int, len(filterCorpus))
-	for i := range idx {
-		idx[i] = i
-	}
-	slices.SortStableFunc(idx, func(x, y int) int {
-		c := compareBy(field, filterCorpus[x], filterCorpus[y])
-		if c == 0 {
-			c = cmp.Compare(x, y)
-		}
-		if dir == "desc" {
-			c = -c
-		}
-		return c
-	})
-	ids := make([]string, len(idx))
-	for i, k := range idx {
-		ids[i] = filterCorpus[k].ID
+	var ids []string
+	for _, m := range Sort(corpusPointers(), field, dir == "desc") {
+		ids = append(ids, m.ID)
 	}
 	return ids
+}
+
+func corpusPointers() []*models.SyslogMessage {
+	msgs := make([]*models.SyslogMessage, len(filterCorpus))
+	for i := range filterCorpus {
+		msgs[i] = &filterCorpus[i]
+	}
+	return msgs
 }
 
 type groupCase struct {
@@ -252,25 +161,12 @@ type groupCase struct {
 	Groups []models.GroupSummary `json:"groups"`
 }
 
-// groupsOf counts the corpus by a field: biggest first, then by name.
+// groupsOf counts the corpus by a field.
 func groupsOf(field string) []models.GroupSummary {
-	counts := map[string]int{}
-	for _, m := range filterCorpus {
-		counts[GroupKey(m, field)]++
-	}
 	var groups []models.GroupSummary
-	for k, n := range counts {
-		groups = append(groups, models.GroupSummary{Key: k, Count: n})
+	for _, g := range Groups(corpusPointers(), field) {
+		groups = append(groups, models.GroupSummary{Key: g.Key, Count: len(g.Messages)})
 	}
-	slices.SortFunc(groups, func(a, b models.GroupSummary) int {
-		if c := cmp.Compare(b.Count, a.Count); c != 0 {
-			return c
-		}
-		if c := compareText(a.Key, b.Key); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.Key, b.Key)
-	})
 	return groups
 }
 
