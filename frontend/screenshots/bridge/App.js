@@ -12,8 +12,8 @@
  *     show an interface the product does not actually produce.
  *
  * Two call paths have to be served. Most bindings are imported from
- * `wailsjs/go/main/App` and resolved to this module by the Vite plugin; the
- * alerts, storage and notification groups go through `window.go.main.App[name]`
+ * `wailsjs/go/app/App` and resolved to this module by the Vite plugin; the
+ * alerts, storage and notification groups go through `window.go.app.App[name]`
  * instead. Both are wired below from one table, so neither can fall behind.
  *
  * DEMO_ONLY names the calls that ask the operating system for something a web
@@ -495,7 +495,7 @@ for (const name of Object.keys(HANDLERS)) {
 
 // The application reaches for these two ways, so both are wired from one table.
 if (typeof window !== 'undefined') {
-  window.go = { ...(window.go || {}), main: { ...((window.go || {}).main || {}), App: API } };
+  window.go = { ...(window.go || {}), app: { ...((window.go || {}).app || {}), App: API } };
 }
 
 export const {

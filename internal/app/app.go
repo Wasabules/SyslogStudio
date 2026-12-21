@@ -1,4 +1,7 @@
-package main
+// Package app is the application behind its window: what the interface can
+// call (App), and what the window running it drives (Lifecycle). It knows no
+// window toolkit — what it asks of the window is Desktop.
+package app
 
 import (
 	"context"
@@ -10,17 +13,23 @@ import (
 	"strings"
 	"time"
 
+	// Embeds the IANA time zone database. Without it, time.LoadLocation depends
+	// on zone files being present on the host — which they are not on Windows,
+	// so a user picking "Asia/Tokyo" for exports would silently get UTC. 450 KB
+	// for a setting that is otherwise broken on the platform most users run.
+	_ "time/tzdata"
+
 	"SyslogStudio/internal/engine"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/remote"
 	"SyslogStudio/internal/search"
 	"SyslogStudio/internal/storage"
 	"SyslogStudio/internal/updater"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// App is the Wails binding facade: the window's side of the application.
+// App is what the renderer can call: the window's side of the application.
+// Wails binds every exported method, promoted ones included; what only the
+// window itself may ask goes through Lifecycle.
 //
 // What the receiver does lives in the engine, and reaches the frontend through
 // the embedded Backend: the window's own engine, or the system service's when
@@ -29,7 +38,9 @@ import (
 type App struct {
 	Backend
 
-	ctx context.Context
+	// desk is the window the application is shown in, nil until it starts and
+	// in tests.
+	desk Desktop
 	// sw is the embedded Backend: it forwards to the engine driven now.
 	sw *remote.Switch
 	// link is which engine that is, and why.
@@ -43,6 +54,8 @@ type App struct {
 	prefs   *storage.ConfigStore
 	updater *updater.Service
 
+	// window is the tray, and whether the application is quitting.
+	window windowState
 	// bg is how this run started and what that still owes: listeners to
 	// start, a window to hide again.
 	bg backgroundState
@@ -65,17 +78,13 @@ func NewApp() *App {
 func newAppIn(cs *storage.ConfigStore) *App {
 	eng := engine.New(cs)
 	sw := remote.NewSwitch(eng)
-	a := &App{
+	return &App{
 		Backend: sw,
 		sw:      sw,
 		engine:  eng,
 		prefs:   eng.ConfigStore(),
 		updater: updater.NewService("Wasabules", "SyslogStudio"),
 	}
-	// An update quits for real: closing to the tray, or asking, would leave
-	// the executable running and locked against the installer.
-	a.updater.SetQuit(a.QuitApplication)
-	return a
 }
 
 // startup is called when the app starts. It drives the system service when it
@@ -84,16 +93,22 @@ func newAppIn(cs *storage.ConfigStore) *App {
 // An engine that cannot claim its data directory — another SyslogStudio has
 // it — still opens far enough to answer questions; the window asks
 // GetDataDirConflict and explains instead of receiving.
-func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
-	a.updater.SetContext(ctx)
+func (a *App) startup(ctx context.Context, desk Desktop) {
+	a.desk = desk
+	a.updater.Start(ctx, updater.Hooks{
+		Progress: func(percent int) { a.emit("update:progress", percent) },
+		OpenURL:  desk.OpenURL,
+		// For real: closing to the tray, or asking, would leave the executable
+		// running and locked against the installer.
+		Quit: a.QuitApplication,
+	})
 	// A backup left open to be read when the window last closed abruptly.
 	removeView(a.viewPath())
 	a.startLink()
 }
 
 // shutdown is called when the app is closing.
-func (a *App) shutdown(ctx context.Context) {
+func (a *App) shutdown() {
 	a.CloseBackup()
 	a.stopLink()
 }
@@ -110,10 +125,10 @@ func (a *App) ExportCACertificate() (string, error) {
 		return "", err
 	}
 
-	path, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	path, err := a.saveFile(FileDialog{
 		Title:           "Export CA Certificate (for device)",
 		DefaultFilename: "ca-cert.pem",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem, *.crt)", Pattern: "*.pem;*.crt"},
 		},
 	})
@@ -136,10 +151,10 @@ func (a *App) ExportServerCertificate() (string, error) {
 		return "", err
 	}
 
-	certPath, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	certPath, err := a.saveFile(FileDialog{
 		Title:           "Export Server Certificate",
 		DefaultFilename: "server-cert.pem",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem)", Pattern: "*.pem"},
 		},
 	})
@@ -150,10 +165,10 @@ func (a *App) ExportServerCertificate() (string, error) {
 		return "", nil
 	}
 
-	keyPath, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	keyPath, err := a.saveFile(FileDialog{
 		Title:           "Export Server Private Key",
 		DefaultFilename: "server-key.pem",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem)", Pattern: "*.pem"},
 		},
 	})
@@ -206,9 +221,9 @@ func (a *App) GetAppVersion() string {
 // OpenURL opens a URL in the user's default browser.
 func (a *App) OpenURL(url string) {
 	// Only open web URLs — never file:, javascript:, or custom-protocol
-	// handlers, which BrowserOpenURL would otherwise dispatch.
-	if u, err := neturl.Parse(url); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
-		wailsRuntime.BrowserOpenURL(a.ctx, url)
+	// handlers, which the window would otherwise dispatch.
+	if u, err := neturl.Parse(url); err == nil && (u.Scheme == "http" || u.Scheme == "https") && a.desk != nil {
+		a.desk.OpenURL(url)
 	}
 }
 
@@ -230,9 +245,9 @@ func (a *App) SkipUpdateVersion(version string) {
 }
 
 func (a *App) SelectCertFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select TLS Certificate",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem, *.crt)", Pattern: "*.pem;*.crt"},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
@@ -240,9 +255,9 @@ func (a *App) SelectCertFile() (string, error) {
 }
 
 func (a *App) SelectKeyFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select TLS Private Key",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem, *.key)", Pattern: "*.pem;*.key"},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
@@ -250,9 +265,9 @@ func (a *App) SelectKeyFile() (string, error) {
 }
 
 func (a *App) SelectCAFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select CA Certificate",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "PEM Files (*.pem, *.crt)", Pattern: "*.pem;*.crt"},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
@@ -328,12 +343,12 @@ func (a *App) ExportMessages(messages []models.SyslogMessage, format string, tim
 // export is named, filtered and written, for all three ways in.
 func (a *App) writeMessagesTo(messages []models.SyslogMessage, base, format, timezone string) (string, error) {
 	defaultFilename, wanted := exportFile(format, base)
-	filters := make([]wailsRuntime.FileFilter, 0, len(wanted))
+	filters := make([]FileFilter, 0, len(wanted))
 	for _, f := range wanted {
-		filters = append(filters, wailsRuntime.FileFilter{DisplayName: f.Display, Pattern: f.Pattern})
+		filters = append(filters, FileFilter{DisplayName: f.Display, Pattern: f.Pattern})
 	}
 
-	path, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	path, err := a.saveFile(FileDialog{
 		Title:           "Export Logs",
 		DefaultFilename: defaultFilename,
 		Filters:         filters,

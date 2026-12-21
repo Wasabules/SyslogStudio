@@ -58,7 +58,7 @@
 
     async function checkStorageReady() {
         try {
-            const ready = await (window as any).go?.main?.App?.IsStorageReady?.();
+            const ready = await (window as any).go?.app?.App?.IsStorageReady?.();
             if (ready) dbIndexing = false;
         } catch {}
     }

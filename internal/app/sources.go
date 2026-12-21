@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"fmt"
@@ -10,8 +10,6 @@ import (
 
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/sources"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // --- Source rules: templates, and files to share them ------------------------
@@ -70,10 +68,10 @@ func (a *App) ExportSourceRules(rules []models.SourceRule) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	path, err := a.saveFile(FileDialog{
 		Title:           "Export source rules",
 		DefaultFilename: "syslogstudio-source-rules.json",
-		Filters:         []wailsRuntime.FileFilter{{DisplayName: "Source rules (*.json)", Pattern: "*.json"}},
+		Filters:         []FileFilter{{DisplayName: "Source rules (*.json)", Pattern: "*.json"}},
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -90,9 +88,9 @@ func (a *App) ExportSourceRules(rules []models.SourceRule) (string, error) {
 // Backend, so that they reach the engine it drives. Nothing when the person
 // cancelled.
 func (a *App) ReadSourceRulesFile() (sources.RuleFile, error) {
-	path, err := wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	path, err := a.openFile(FileDialog{
 		Title:   "Import source rules",
-		Filters: []wailsRuntime.FileFilter{{DisplayName: "Source rules (*.json)", Pattern: "*.json"}},
+		Filters: []FileFilter{{DisplayName: "Source rules (*.json)", Pattern: "*.json"}},
 	})
 	if err != nil || path == "" {
 		return sources.RuleFile{}, err

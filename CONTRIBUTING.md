@@ -45,7 +45,7 @@ All user-facing strings must be in both `frontend/src/lib/i18n/en.json` and `fr.
 
 ## Adding a Wails Binding
 
-1. Add the exported method to `app.go`
+1. Add the exported method to `App` in `internal/app`, and list it with `go test ./internal/app -run TestTheRendererCallsWhatIsListed -update-bound`
 2. Run `wails dev` or `wails generate module` to regenerate `frontend/wailsjs/`
 3. Add a typed wrapper in `frontend/src/lib/api.ts`
 4. Import from `lib/api.ts` in components (never directly from `wailsjs/`)

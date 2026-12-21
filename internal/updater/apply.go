@@ -15,10 +15,7 @@ import (
 	"time"
 
 	"github.com/minio/selfupdate"
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-const progressEvent = "update:progress"
 
 // cleanupLeftoverOld removes a stale ".old" binary left by a previous Windows
 // self-replace: minio/selfupdate renames the running exe aside and cannot
@@ -54,7 +51,9 @@ func (s *Service) DownloadAndApply() error {
 	}
 
 	if p.mode == applyBrowser {
-		wruntime.BrowserOpenURL(ctx, p.assetURL)
+		if open := s.theHooks().OpenURL; open != nil {
+			open(p.assetURL)
+		}
 		return nil
 	}
 
@@ -84,9 +83,9 @@ func (s *Service) DownloadAndApply() error {
 
 	switch p.mode {
 	case applyInstaller:
-		return s.runInstaller(ctx, tmpPath)
+		return s.runInstaller(tmpPath)
 	default:
-		return s.applyBinary(ctx, tmpPath)
+		return s.applyBinary(tmpPath)
 	}
 }
 
@@ -112,7 +111,7 @@ func (s *Service) verifiedChecksum(ctx context.Context, checksumURL, sigURL, ass
 }
 
 // download streams the asset to a temp file, returning its path and the
-// hex SHA-256 computed on the fly. It emits progress events while downloading.
+// hex SHA-256 computed on the fly. It reports its progress while downloading.
 func (s *Service) download(ctx context.Context, url, asset string, size int64) (path, sum string, err error) {
 	// Generous deadline: large installers on slow links must succeed, but a
 	// stalled connection must not hang forever (the client has no global timeout).
@@ -145,12 +144,12 @@ func (s *Service) download(ctx context.Context, url, asset string, size int64) (
 		body = io.LimitReader(resp.Body, size+1024)
 	}
 	h := sha256.New()
-	pr := &progressReader{ctx: ctx, reader: body, total: resp.ContentLength}
+	pr := &progressReader{progress: s.progress, reader: body, total: resp.ContentLength}
 	if _, err := io.Copy(io.MultiWriter(f, h), pr); err != nil {
 		os.Remove(f.Name())
 		return "", "", err
 	}
-	wruntime.EventsEmit(ctx, progressEvent, 100)
+	s.progress(100)
 	return f.Name(), hex.EncodeToString(h.Sum(nil)), nil
 }
 
@@ -215,7 +214,7 @@ func parseManifestVersion(manifest []byte) string {
 
 // applyBinary self-replaces the running executable with the downloaded binary
 // and relaunches.
-func (s *Service) applyBinary(ctx context.Context, path string) error {
+func (s *Service) applyBinary(path string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -227,13 +226,13 @@ func (s *Service) applyBinary(ctx context.Context, path string) error {
 		}
 		return fmt.Errorf("applying update: %w", err)
 	}
-	s.relaunch(ctx)
+	s.relaunch()
 	return nil
 }
 
 // runInstaller launches the downloaded installer and quits the app so the
 // installer can replace files in place.
-func (s *Service) runInstaller(ctx context.Context, path string) error {
+func (s *Service) runInstaller(path string) error {
 	target := path
 	if !strings.EqualFold(filepath.Ext(path), ".exe") {
 		target = path + ".exe"
@@ -249,7 +248,7 @@ func (s *Service) runInstaller(ctx context.Context, path string) error {
 		}
 		return fmt.Errorf("launch installer: %w", err)
 	}
-	s.quitApp(ctx)
+	s.quitApp()
 	return nil
 }
 
@@ -264,29 +263,23 @@ const AfterUpdateFlag = "--after-update"
 // hands its arguments over and exits: started without waiting, the updated
 // copy would vanish at once, and once this one had quit nothing would be
 // running.
-func (s *Service) relaunch(ctx context.Context) {
+func (s *Service) relaunch() {
 	if exe, err := os.Executable(); err == nil {
 		_ = exec.Command(exe, AfterUpdateFlag, strconv.Itoa(os.Getpid())).Start()
 	}
-	s.quitApp(ctx)
+	s.quitApp()
 }
 
-// quitApp exits through the quit set by SetQuit, or the runtime's otherwise.
-func (s *Service) quitApp(ctx context.Context) {
-	s.mu.Lock()
-	quit := s.quit
-	s.mu.Unlock()
-	if quit != nil {
+func (s *Service) quitApp() {
+	if quit := s.theHooks().Quit; quit != nil {
 		quit()
-		return
 	}
-	wruntime.Quit(ctx)
 }
 
-// progressReader wraps the download body and emits throttled integer-percent
-// update:progress events.
+// progressReader wraps the download body and reports its progress in throttled
+// whole percents.
 type progressReader struct {
-	ctx      context.Context
+	progress func(percent int)
 	reader   io.Reader
 	total    int64
 	read     int64
@@ -302,7 +295,7 @@ func (pr *progressReader) Read(p []byte) (int, error) {
 		if pct != pr.lastPct && time.Since(pr.lastEmit) > 100*time.Millisecond {
 			pr.lastPct = pct
 			pr.lastEmit = time.Now()
-			wruntime.EventsEmit(pr.ctx, progressEvent, pct)
+			pr.progress(pct)
 		}
 	}
 	return n, err

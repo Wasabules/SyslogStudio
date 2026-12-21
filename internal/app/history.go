@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"SyslogStudio/internal/backup"
 	"SyslogStudio/internal/history"
@@ -101,9 +99,7 @@ func (a *App) GetHistoryCopy() models.HistoryCopy {
 }
 
 func (a *App) emitCopy() {
-	if a.ctx != nil {
-		wailsRuntime.EventsEmit(a.ctx, "history:copy", a.GetHistoryCopy())
-	}
+	a.emit("history:copy", a.GetHistoryCopy())
 }
 
 // copyContext ends when the window closes.

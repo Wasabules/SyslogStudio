@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"os"
@@ -39,7 +39,7 @@ func TestSanitizeCSVField(t *testing.T) {
 }
 
 func TestResolveLocation(t *testing.T) {
-	// time/tzdata is embedded in main.go, so named zones must resolve even on a
+	// time/tzdata is embedded in app.go, so named zones must resolve even on a
 	// host with no zone files — which is every stock Windows machine, and the
 	// reason the import is there.
 	for _, name := range []string{"UTC", "Europe/Paris", "Asia/Tokyo", "America/New_York"} {

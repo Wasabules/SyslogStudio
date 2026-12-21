@@ -30,7 +30,7 @@ import {
     SelectCertFile as _SelectCertFile,
     SelectKeyFile as _SelectKeyFile,
     SelectCAFile as _SelectCAFile,
-} from '../../wailsjs/go/main/App';
+} from '../../wailsjs/go/app/App';
 
 // --- Server Control ---
 export const startServer = (config: ServerConfig): Promise<void> => _StartServer(config as any);
@@ -65,7 +65,7 @@ export const isCAKeyUnencrypted = (): Promise<boolean> => callGo('IsCAKeyUnencry
 // --- Alerts ---
 // These use window.go directly since bindings are generated at build time
 function callGo(method: string, ...args: any[]): Promise<any> {
-    return (window as any)['go']?.['main']?.['App']?.[method]?.(...args) ?? Promise.reject('Wails not available');
+    return (window as any)['go']?.['app']?.['App']?.[method]?.(...args) ?? Promise.reject('Wails not available');
 }
 export const getAlertRules = (): Promise<AlertRule[]> => callGo('GetAlertRules');
 export const addAlertRule = (rule: AlertRule): Promise<AlertRule> => callGo('AddAlertRule', rule);

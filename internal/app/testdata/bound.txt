@@ -1,0 +1,151 @@
+AddAlertRule(models.AlertRule) models.AlertRule
+AllowServiceAccess() error
+AreSinkCredentialsUnencrypted() bool
+BackupNow() error
+CancelClose()
+CancelHistoryReread()
+ChangeEncryptionPassword(string, string) error
+CheckForUpdate() (models.UpdateInfo, error)
+ClearAlertHistory()
+ClearDatabase() error
+ClearMessages()
+ClearNotifyLog()
+ClearSourceDevices()
+CloseBackup()
+CompactDatabase() error
+CompileSearch(string, string) search.Plan
+CreateRecoveryKey() (models.RecoveryKeyInfo, error)
+DeleteAlertRule(string) bool
+DeleteBackupDestination(string) error
+DeleteNotifyRoute(string)
+DeleteNotifySink(string)
+DeleteSourceRule(string)
+DeleteSourceTemplate(string)
+DescribeBackup(string) (models.BackupFile, error)
+DisableEncryption(string) error
+DownloadAndApplyUpdate() error
+EnableEncryption(string) error
+ExportCACertificate() (string, error)
+ExportCertificate() (string, error)
+ExportLogs(models.FilterCriteria, string, string) (string, error)
+ExportMessages([]models.SyslogMessage, string, string) (string, error)
+ExportSelection([]string, string, string) (string, error)
+ExportServerCertificate() (string, error)
+ExportSourceRules([]models.SourceRule) (string, error)
+GenerateCA(models.CertOptions) (models.CertInfo, error)
+GenerateCertificate(models.CertOptions) (models.CertInfo, error)
+GenerateServerCert(models.CertOptions) (models.CertInfo, error)
+GetAlertHistory() []models.AlertEvent
+GetAlertRules() []models.AlertRule
+GetAppVersion() string
+GetAutoStartError() string
+GetBackgroundSettings() models.BackgroundSettings
+GetBackupConfig() models.BackupConfig
+GetBackupStatus() models.BackupStatus
+GetBackupView() models.BackupView
+GetCACertInfo() (models.CertInfo, error)
+GetCertificateInfo(models.ServerConfig) (models.CertInfo, error)
+GetCloseAction() string
+GetDataDirConflict() string
+GetDefaultCertOptions() models.CertOptions
+GetDefaultConfig() models.ServerConfig
+GetHistoryCopy() models.HistoryCopy
+GetHistoryReread() models.HistoryReread
+GetImportFormat() models.ImportFormat
+GetListenOnStart() bool
+GetLocalIPs() []string
+GetMessages(models.FilterCriteria) []models.SyslogMessage
+GetNetworkInterfaces() []models.NetworkInterface
+GetNotifyLog() []notify.DeliveryEntry
+GetNotifyRoutes() []notify.Route
+GetNotifySinks() []notify.SinkConfig
+GetNotifyStats() notify.Stats
+GetOwnDatabase() models.OwnDatabase
+GetRecoveryKey() models.RecoveryKeyInfo
+GetScenarioDurationSeconds() int
+GetServerCertInfo() (models.CertInfo, error)
+GetServerStatus() models.ServerStatus
+GetServiceLink() models.ServiceLink
+GetSimulatorConfig() models.SimulatorConfig
+GetSimulatorStatus() models.SimulatorStatus
+GetSourceDevices() []models.SourceDevice
+GetSourceRules() []models.SourceRule
+GetSourceTemplates() []models.SourceTemplate
+GetStats() models.ServerStats
+GetStorageConfig() models.StorageConfig
+GetStorageStats() models.StorageStats
+GetSystemService() models.SystemServiceInfo
+GetUnlockAttemptsRemaining() int
+GetUnlockLockoutSeconds() int
+GetUpdateConfig() models.UpdateConfig
+HideToBackground()
+ImportBackup(models.BackupRef, string, string) (models.HistoryCopy, error)
+ImportLogFile(string, bool, models.ImportFormat) (importer.Result, error)
+ImportOpenBackup() (models.HistoryCopy, error)
+InstallSystemService(bool, bool) error
+IsCAKeyUnencrypted() bool
+IsDatabaseLeftClear() bool
+IsEncryptionEnabled() bool
+IsEncryptionLocked() bool
+IsStorageReady() bool
+IsTrayAvailable() bool
+IsUnlockedByRecoveryKey() bool
+ListBackups() models.BackupListing
+LoadPersistedCA() error
+LookupAddress(string) models.AddressInfo
+OpenBackup(models.BackupRef, string, string) (models.BackupView, error)
+OpenURL(string)
+PreviewLogFile(string, models.ImportFormat) (importer.Preview, error)
+QueryMessageGroups(models.FilterCriteria, string) []models.GroupSummary
+QueryMessages(models.QueryOptions) models.PagedResult
+QuitApplication()
+ReadSourceRulesFile() (sources.RuleFile, error)
+RemoveRecoveryKey() error
+ReorderSourceRules([]string) error
+RereadHistory(models.RereadOptions) error
+ResetEncryptionPassword(string) error
+RestoreBackup(models.BackupRef, string, []uint8) error
+RestoreBackupFile(models.BackupRef, string, string) error
+RevealWindow()
+SaveBackupDestination(models.BackupDestination) (models.BackupDestination, error)
+SaveBackupDestinationForm(models.BackupDestination, string) (models.BackupDestination, error)
+SaveNotifyRoute(notify.Route) error
+SaveNotifySink(notify.SinkConfig) error
+SaveServerConfig(models.ServerConfig)
+SaveSimulatorConfig(models.SimulatorConfig)
+SaveSourceRule(models.SourceRule) (models.SourceRule, error)
+SaveSourceTemplate(models.SourceTemplate) (models.SourceTemplate, error)
+SealServiceHistory(string) error
+SelectBackupDir() (string, error)
+SelectBackupFile() (string, error)
+SelectCAFile() (string, error)
+SelectCertFile() (string, error)
+SelectKeyFile() (string, error)
+SelectLogFile() (string, error)
+SelectRecoveryKeyFile() (string, error)
+SelectSSHKeyFile() (string, error)
+SetAutoStartListeners(bool)
+SetBackupConfig(models.BackupConfig) error
+SetCloseAction(string)
+SetLaunchAtLogin(bool) error
+SetListenOnStart(bool)
+SetRecoveryKey([]uint8) (models.RecoveryKeyInfo, error)
+SetStorageConfig(models.StorageConfig)
+SetTrayLabels(string, string)
+SetUpdateConfig(models.UpdateConfig)
+SkipUpdateVersion(string)
+StartServer(models.ServerConfig) error
+StartSimulator(models.SimulatorConfig) error
+StartSystemService() error
+StopServer() error
+StopSimulator() error
+StopSystemService() error
+TestBackupDestination(models.BackupDestination) models.BackupDestinationCheck
+TestBackupDestinationForm(models.BackupDestination, string) models.BackupDestinationCheck
+TestNotifySink(notify.SinkConfig) error
+TrySourceRule(models.SourceRule, []models.SourceSample) ([]models.SourceTrial, error)
+UninstallSystemService(bool, bool, string) error
+UnlockDatabase(string) error
+UnlockWithRecoveryKey([]uint8) error
+UnlockWithRecoveryKeyFile(string) error
+UpdateAlertRule(models.AlertRule) bool
