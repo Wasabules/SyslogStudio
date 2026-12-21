@@ -25,6 +25,8 @@ import (
 //
 //	SyslogStudio                       the desktop application
 //	SyslogStudio --background          the same, starting hidden in the tray
+//	SyslogStudio ui                    the same, in the native window under
+//	                                   construction (design/native-ui.md)
 //	SyslogStudio --headless            the engine alone, in the foreground
 //	SyslogStudio service <command>     the system service, and managing it
 //
@@ -36,6 +38,9 @@ const usageText = `SyslogStudio %s
 Usage:
   SyslogStudio                       open the application
   SyslogStudio --background          open it hidden in the system tray
+  SyslogStudio ui                    open it in the new window, drawn without
+                                     a webview, which is still being built:
+                                     most pages are not there yet
   SyslogStudio --headless [--data-dir DIR]
                                      receive with no window, in the foreground,
                                      until interrupted (for systemd, launchd,
@@ -105,6 +110,12 @@ func afterUpdatePID(args []string) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// wantsNativeWindow says whether the window drawn without a webview was asked
+// for.
+func wantsNativeWindow(args []string) bool {
+	return len(args) > 0 && args[0] == "ui"
 }
 
 // hasArg reports whether a flag was given, for the ones the desktop

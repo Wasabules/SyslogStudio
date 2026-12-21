@@ -1,0 +1,157 @@
+package native
+
+import (
+	"encoding/json"
+	"log/slog"
+	"sync"
+	"time"
+
+	"SyslogStudio/internal/models"
+)
+
+// source is what the window asks of the application. *app.App is one; a test
+// gives its own.
+//
+// Any of these may cross to the system service and wait for it, so none is
+// called while a frame is drawn: a goroutine asks, and posts the answer.
+type source interface {
+	GetDataDirConflict() string
+	IsEncryptionLocked() bool
+	GetServerStatus() models.ServerStatus
+	GetStats() models.ServerStats
+	GetStorageStats() models.StorageStats
+	IsStorageReady() bool
+	GetNetworkInterfaces() []models.NetworkInterface
+	StartServer(models.ServerConfig) error
+	StopServer() error
+	SavePreference(key, value string) error
+	QuitApplication()
+}
+
+// state is what the window shows, all of it owned by the goroutine that draws:
+// nothing else reads or writes it, which is why it has no lock.
+type state struct {
+	// loaded is false until the application has answered once.
+	loaded bool
+	// conflict says why this window cannot use its data directory, and
+	// locked that the database waits for its password.
+	conflict string
+	locked   bool
+
+	status     models.ServerStatus
+	stats      models.ServerStats
+	interfaces []models.NetworkInterface
+
+	storage      models.StorageStats
+	storageReady bool
+}
+
+// mailbox carries work to the goroutine that draws.
+type mailbox struct {
+	mu   sync.Mutex
+	work []func()
+	// wake asks for a frame, which is what runs the work.
+	wake func()
+}
+
+func (m *mailbox) post(f func()) {
+	m.mu.Lock()
+	m.work = append(m.work, f)
+	m.mu.Unlock()
+	m.wake()
+}
+
+func (m *mailbox) take() []func() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	work := m.work
+	m.work = nil
+	return work
+}
+
+// reload asks the application for everything the window shows. It is what the
+// webview's page does when it loads, and when the window starts or stops
+// driving the system service.
+func (u *ui) reload() {
+	conflict := u.app.GetDataDirConflict()
+	locked := conflict == "" && u.app.IsEncryptionLocked()
+	status := u.app.GetServerStatus()
+	stats := u.app.GetStats()
+	interfaces := u.app.GetNetworkInterfaces()
+	u.box.post(func() {
+		u.s.loaded, u.s.conflict, u.s.locked = true, conflict, locked
+		u.s.stats, u.s.interfaces = stats, interfaces
+		u.setStatus(status)
+	})
+	u.refreshStorage()
+}
+
+func (u *ui) refreshStorage() {
+	ready := u.app.IsStorageReady()
+	var stats models.StorageStats
+	if ready {
+		stats = u.app.GetStorageStats()
+	}
+	u.box.post(func() { u.s.storage, u.s.storageReady = stats, ready })
+}
+
+// storageEvery is how often the database's size is read while the window is
+// open: nothing announces a message being written.
+const storageEvery = 5 * time.Second
+
+func (u *ui) watchStorage(done <-chan struct{}) {
+	t := time.NewTicker(storageEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+			u.refreshStorage()
+		}
+	}
+}
+
+// onEvent takes what the application says happened, from any goroutine.
+func (u *ui) onEvent(name string, data ...interface{}) {
+	switch name {
+	case "syslog:status":
+		if s, ok := eventData[models.ServerStatus](name, data); ok {
+			u.box.post(func() { u.setStatus(s) })
+		}
+	case "syslog:stats":
+		if s, ok := eventData[models.ServerStats](name, data); ok {
+			u.box.post(func() { u.s.stats = s })
+		}
+	case "syslog:storageReady":
+		go u.refreshStorage()
+	case "backend:changed":
+		go u.reload()
+	}
+}
+
+// eventData is an event's first value: as it is from the window's own engine,
+// and as JSON from the system service.
+func eventData[T any](name string, data []interface{}) (T, bool) {
+	var v T
+	if len(data) == 0 {
+		return v, false
+	}
+	switch d := data[0].(type) {
+	case T:
+		return d, true
+	case *T:
+		if d == nil {
+			return v, false
+		}
+		return *d, true
+	case json.RawMessage:
+		if err := json.Unmarshal(d, &v); err != nil {
+			slog.Warn("an event could not be read", "event", name, "error", err)
+			return v, false
+		}
+		return v, true
+	}
+	slog.Warn("an event carries something else than expected", "event", name)
+	return v, false
+}

@@ -28,8 +28,9 @@ what it found and part of what it built. Each step is a pull request, ticked her
 - [x] **2. The interface's preferences in Go.** The ten localStorage keys — theme, language, time zone, columns,
   saved filters and the rest — in files both windows read (`internal/app/preferences.go`, `lib/persist.ts`). Released early, so that they have moved before the window
   changes.
-- [ ] **3. The native window's base.** `SyslogStudio ui`: the components, the eight languages, the header, the tabs
-  and the status bar. A build without Wails in CI.
+- [x] **3. The native window's base.** `SyslogStudio ui`: the components (`internal/native/kit`), the eight
+  languages, the listeners' controls, the sidebar and the status bar, over pages that say they are not drawn yet. The
+  webview stays the window SyslogStudio opens. A build without Wails in CI (`-tags nowebview`).
 - [ ] **4. The log, live and history.** The table gains what SnmpLens's lacks: columns resized, rows grouped, a sort
   left to SQLite. Tried by a person under a sustained flow and on a large database before going on.
 - [ ] **5. The other pages**, in five pull requests: statistics and alerts; routing and the simulator; settings,

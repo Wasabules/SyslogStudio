@@ -209,7 +209,7 @@ jobs:
           Description: Lightweight desktop syslog viewer and analyzer
            Multi-protocol syslog server (UDP, TCP, TLS) with real-time log viewing,
            filtering, alerts, and statistics dashboard.
-          Depends: libgtk-3-0, libwebkit2gtk-4.1-0
+          Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libegl1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxfixes3
           Recommends: pkexec | policykit-1
           EOF
           # An upgrade replaces the executable the system service runs:

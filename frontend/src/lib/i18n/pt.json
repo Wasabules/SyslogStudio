@@ -1055,5 +1055,10 @@
     "resetSave": "Definir a palavra-passe",
     "resetLater": "Mais tarde",
     "resetDone": "Nova palavra-passe definida."
+  },
+  "native": {
+    "notYet": "Esta página ainda não é desenhada nesta janela. Tudo o que ela mostra está na janela habitual: inicie o SyslogStudio sem \"ui\".",
+    "lockedTitle": "A base de dados está encriptada",
+    "lockedText": "Esta janela ainda não consegue desbloqueá-la. Abra a janela habitual, iniciando o SyslogStudio sem \"ui\", e introduza aí a palavra-passe."
   }
 }
