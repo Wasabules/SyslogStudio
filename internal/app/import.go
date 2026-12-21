@@ -1,8 +1,6 @@
-package main
+package app
 
-import (
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
-)
+import ()
 
 // --- Importing a log file ---------------------------------------------------
 //
@@ -29,9 +27,9 @@ import (
 
 // SelectLogFile asks for a file to import.
 func (a *App) SelectLogFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select a log file",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "Log files (*.log, *.txt, *.gz)", Pattern: "*.log;*.txt;*.gz"},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},

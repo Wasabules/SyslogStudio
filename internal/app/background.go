@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"encoding/json"
@@ -19,8 +19,6 @@ import (
 	"SyslogStudio/internal/portowner"
 	"SyslogStudio/internal/remote"
 	"SyslogStudio/internal/sysvc"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // --- Running in the background ---------------------------------------------
@@ -158,7 +156,7 @@ func (a *App) afterStartup(trayReady bool) {
 	a.bg.mu.Lock()
 	launched := a.bg.launched
 	a.bg.mu.Unlock()
-	if !launched || a.ctx == nil {
+	if !launched || a.desk == nil {
 		return
 	}
 	switch {
@@ -168,8 +166,7 @@ func (a *App) afterStartup(trayReady bool) {
 		a.bg.mu.Unlock()
 		a.RevealWindow()
 	case !trayReady:
-		wailsRuntime.WindowShow(a.ctx)
-		wailsRuntime.WindowMinimise(a.ctx)
+		a.desk.ShowMinimised()
 	}
 }
 

@@ -55,7 +55,7 @@ type Service struct {
 
 	mu      sync.Mutex
 	ctx     context.Context
-	quit    func()
+	hooks   Hooks
 	pending *pending
 	applyMu sync.Mutex // serializes DownloadAndApply; rejects concurrent applies
 }
@@ -100,23 +100,39 @@ func isGitHubHost(host string) bool {
 		strings.HasSuffix(host, ".githubusercontent.com")
 }
 
-// SetContext gives the updater the Wails runtime context, used for progress
-// events, opening the browser, and quitting. Called from App.startup.
-func (s *Service) SetContext(ctx context.Context) {
+// Hooks is what applying an update asks of the application. The updater knows
+// no window: the service and the tools link this package, and have none.
+type Hooks struct {
+	// Progress is told how much of the download is done, in percent.
+	Progress func(percent int)
+	// OpenURL opens the release page, where the update is not applied here.
+	OpenURL func(url string)
+	// Quit exits so that the update can replace the executable. It must not
+	// be a plain close: that can be intercepted — hidden to the tray, or a
+	// question to the user — leaving the application running and its
+	// executable locked against the installer.
+	Quit func()
+}
+
+// Start gives the updater the application's context and what it asks of it,
+// and removes what an earlier update left behind.
+func (s *Service) Start(ctx context.Context, hooks Hooks) {
 	s.mu.Lock()
-	s.ctx = ctx
+	s.ctx, s.hooks = ctx, hooks
 	s.mu.Unlock()
 	cleanupLeftoverOld()
 }
 
-// SetQuit sets how the application exits so an update can replace it. The
-// window's own close can be intercepted — hidden to the tray, or a question to
-// the user — and a plain runtime Quit goes through that interception, leaving
-// the application running and its executable locked against the installer.
-func (s *Service) SetQuit(quit func()) {
+func (s *Service) theHooks() Hooks {
 	s.mu.Lock()
-	s.quit = quit
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	return s.hooks
+}
+
+func (s *Service) progress(percent int) {
+	if f := s.theHooks().Progress; f != nil {
+		f(percent)
+	}
 }
 
 func (s *Service) context() context.Context {

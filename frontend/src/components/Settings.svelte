@@ -172,7 +172,7 @@
     let appVersion = '';
 
     function callGo(method: string, ...args: any[]): Promise<any> {
-        return (window as any)['go']?.['main']?.['App']?.[method]?.(...args) ?? Promise.reject('Wails not available');
+        return (window as any)['go']?.['app']?.['App']?.[method]?.(...args) ?? Promise.reject('Wails not available');
     }
 
     $: if (visible) {

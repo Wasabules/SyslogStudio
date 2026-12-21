@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"encoding/json"
@@ -13,8 +13,6 @@ import (
 	"SyslogStudio/internal/remote"
 	"SyslogStudio/internal/sysvc"
 	"SyslogStudio/internal/updater"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // --- Driving the system service ---------------------------------------------
@@ -449,11 +447,7 @@ func (a *App) openLocal() {
 	}
 	a.link.mu.Unlock()
 
-	var emitter event.EventEmitter = silentEmitter{}
-	if a.ctx != nil {
-		emitter = event.NewWailsEventEmitter(a.ctx)
-	}
-	if err := eng.Open(emitter); err != nil {
+	if err := eng.Open(a.emitter()); err != nil {
 		slog.Warn("the engine could not claim its data directory", "error", err)
 	}
 
@@ -472,14 +466,18 @@ func (a *App) openStore(eng *engine.Engine) *engine.Engine {
 	if eng == nil {
 		eng = engine.New(a.prefs)
 	}
-	var emitter event.EventEmitter = silentEmitter{}
-	if a.ctx != nil {
-		emitter = event.NewWailsEventEmitter(a.ctx)
-	}
-	if err := eng.Open(emitter); err != nil {
+	if err := eng.Open(a.emitter()); err != nil {
 		slog.Warn("the engine could not claim its data directory", "error", err)
 	}
 	return eng
+}
+
+// emitter is where an engine this window opens says what happens: the window.
+func (a *App) emitter() event.EventEmitter {
+	if a.desk == nil {
+		return silentEmitter{}
+	}
+	return a.desk
 }
 
 // silentEmitter is the emitter of an engine opened with no window to show
@@ -491,7 +489,7 @@ func (silentEmitter) Emit(string, ...interface{}) {}
 // forwardEvent passes what the service broadcasts to the frontend, as the
 // in-process engine would have emitted it.
 func (a *App) forwardEvent(name string, data []json.RawMessage) {
-	if a.ctx == nil {
+	if a.desk == nil {
 		return
 	}
 	if name == "inbox:batch" {
@@ -503,14 +501,8 @@ func (a *App) forwardEvent(name string, data []json.RawMessage) {
 	for i, d := range data {
 		args[i] = d
 	}
-	wailsRuntime.EventsEmit(a.ctx, name, args...)
+	a.emit(name, args...)
 	if name == "syslog:status" {
 		a.refreshTrayStatus()
-	}
-}
-
-func (a *App) emit(name string) {
-	if a.ctx != nil {
-		wailsRuntime.EventsEmit(a.ctx, name)
 	}
 }

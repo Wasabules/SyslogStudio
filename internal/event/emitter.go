@@ -1,27 +1,10 @@
+// Package event is how the receiver says what happens — messages, statistics,
+// alerts — without knowing who listens.
 package event
 
-import (
-	"context"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
-)
-
-// EventEmitter abstracts event emission for testability.
+// EventEmitter is whoever listens: the window, the service's connections, or
+// a test. Nothing here knows a window toolkit, because the service and the
+// headless mode link this package and have no window.
 type EventEmitter interface {
 	Emit(eventName string, data ...interface{})
-}
-
-// WailsEventEmitter emits events through the Wails runtime.
-type WailsEventEmitter struct {
-	ctx context.Context
-}
-
-// NewWailsEventEmitter creates an emitter bound to a Wails app context.
-func NewWailsEventEmitter(ctx context.Context) *WailsEventEmitter {
-	return &WailsEventEmitter{ctx: ctx}
-}
-
-// Emit sends an event to the frontend via Wails.
-func (e *WailsEventEmitter) Emit(eventName string, data ...interface{}) {
-	wailsRuntime.EventsEmit(e.ctx, eventName, data...)
 }

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"strconv"
@@ -6,8 +6,6 @@ import (
 
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/tray"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // --- Closing the window -----------------------------------------------------
@@ -17,8 +15,9 @@ import (
 // way". So the application asks — quit, keep running in the background, or
 // cancel — and remembers the answer if told to.
 //
-// The interception lives in OnBeforeClose, not in Wails's HideWindowOnClose.
-// That option is fixed at startup, before we know whether a tray icon actually
+// The interception is a question the window asks before it closes
+// (Lifecycle.BeforeClose), not Wails's HideWindowOnClose. That option is fixed
+// at startup, before we know whether a tray icon actually
 // appeared, and an application that refuses to close with no tray to quit from
 // is one you have to reach for the task manager to escape.
 //
@@ -26,8 +25,7 @@ import (
 // not guaranteed: the tray icon, and relaunching the executable, which the
 // single-instance lock turns into "reveal the one already running".
 
-// windowState holds what the close dialog needs. Separate from App's own
-// fields because main.go touches it before App has a context.
+// windowState holds what the close dialog needs.
 type windowState struct {
 	mu sync.Mutex
 	// trayReady is whether an icon actually appeared. It decides whether
@@ -36,34 +34,32 @@ type windowState struct {
 	trayReady bool
 	ctrl      *tray.Controller
 	// quitting is set once a real exit is under way, so the second close
-	// event Wails delivers is not answered with a second dialog.
+	// event the window delivers is not answered with a second dialog.
 	quitting bool
 }
 
-var window windowState
-
 // setTray records the outcome of the tray registration.
-func setTray(ctrl *tray.Controller, ok bool) {
-	window.mu.Lock()
-	window.ctrl = ctrl
-	window.trayReady = ok
-	window.mu.Unlock()
+func (a *App) setTray(ctrl *tray.Controller, ok bool) {
+	a.window.mu.Lock()
+	a.window.ctrl = ctrl
+	a.window.trayReady = ok
+	a.window.mu.Unlock()
 }
 
 // trayController returns the live controller, or nil.
-func trayController() *tray.Controller {
-	window.mu.Lock()
-	defer window.mu.Unlock()
-	return window.ctrl
+func (a *App) trayController() *tray.Controller {
+	a.window.mu.Lock()
+	defer a.window.mu.Unlock()
+	return a.window.ctrl
 }
 
 // IsTrayAvailable tells the dialog whether a tray icon is there to come back
 // from. Without one the background option still works — relaunching reveals the
 // window — but the dialog says so rather than leaving the reader to find out.
 func (a *App) IsTrayAvailable() bool {
-	window.mu.Lock()
-	defer window.mu.Unlock()
-	return window.trayReady
+	a.window.mu.Lock()
+	defer a.window.mu.Unlock()
+	return a.window.trayReady
 }
 
 // GetCloseAction reports what the close button currently does.
@@ -85,12 +81,12 @@ func (a *App) SetCloseAction(action string) {
 // answer is "ask", it hands the question to the renderer and swallows the
 // close, and the renderer calls back into one of the three methods below.
 func (a *App) beforeClose() bool {
-	window.mu.Lock()
-	if window.quitting {
-		window.mu.Unlock()
+	a.window.mu.Lock()
+	if a.window.quitting {
+		a.window.mu.Unlock()
 		return false // a real quit is already under way; let it through
 	}
-	window.mu.Unlock()
+	a.window.mu.Unlock()
 
 	switch a.prefs.LoadCloseAction() {
 	case models.CloseQuit:
@@ -105,9 +101,7 @@ func (a *App) beforeClose() bool {
 		// Ask. The renderer owns the dialog so it is the application's own
 		// styling and the user's own language, rather than a native box that
 		// looks like it came from somewhere else.
-		if a.ctx != nil {
-			wailsRuntime.EventsEmit(a.ctx, "app:closeRequested")
-		}
+		a.emit("app:closeRequested")
 		return true
 	}
 }
@@ -115,16 +109,16 @@ func (a *App) beforeClose() bool {
 // markQuitting records that an exit is under way, so the close that follows is
 // not intercepted a second time.
 func (a *App) markQuitting() {
-	window.mu.Lock()
-	window.quitting = true
-	window.mu.Unlock()
+	a.window.mu.Lock()
+	a.window.quitting = true
+	a.window.mu.Unlock()
 }
 
 // QuitApplication exits for real. Called by the dialog and by the tray menu.
 func (a *App) QuitApplication() {
 	a.markQuitting()
-	if a.ctx != nil {
-		wailsRuntime.Quit(a.ctx)
+	if a.desk != nil {
+		a.desk.Quit()
 	}
 }
 
@@ -132,21 +126,20 @@ func (a *App) QuitApplication() {
 // listeners keep receiving, the database keeps being written, and routing keeps
 // delivering. That is the whole point of the feature.
 func (a *App) HideToBackground() {
-	if a.ctx == nil {
+	if a.desk == nil {
 		return
 	}
-	wailsRuntime.WindowHide(a.ctx)
+	a.desk.Hide()
 	a.refreshTrayStatus()
 }
 
 // RevealWindow brings a hidden window back. Called by the tray's Open entry and
 // by the single-instance lock when the executable is launched again.
 func (a *App) RevealWindow() {
-	if a.ctx == nil {
+	if a.desk == nil {
 		return
 	}
-	wailsRuntime.WindowShow(a.ctx)
-	wailsRuntime.WindowUnminimise(a.ctx)
+	a.desk.Show()
 }
 
 // CancelClose is what the dialog's third button calls. It exists as a binding
@@ -158,13 +151,13 @@ func (a *App) CancelClose() {}
 // translations of its own, and a second catalogue would drift from the one the
 // interface actually uses.
 func (a *App) SetTrayLabels(show, quit string) {
-	trayController().SetLabels(tray.Labels{Show: show, Quit: quit})
+	a.trayController().SetLabels(tray.Labels{Show: show, Quit: quit})
 }
 
 // refreshTrayStatus rewrites the read-out line with what someone who cannot see
 // the window would want to know.
 func (a *App) refreshTrayStatus() {
-	ctrl := trayController()
+	ctrl := a.trayController()
 	if ctrl == nil || a.Backend == nil {
 		return
 	}

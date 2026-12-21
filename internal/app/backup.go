@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -9,8 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"SyslogStudio/internal/backup"
 	"SyslogStudio/internal/models"
@@ -43,16 +41,15 @@ type backupViewer struct {
 }
 
 func (a *App) SelectBackupDir() (string, error) {
-	return wailsRuntime.OpenDirectoryDialog(a.ctx, wailsRuntime.OpenDialogOptions{
-		Title:                "Choose the backup folder",
-		CanCreateDirectories: true,
+	return a.openDirectory(FileDialog{
+		Title: "Choose the backup folder",
 	})
 }
 
 func (a *App) SelectBackupFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Open a backup",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "SyslogStudio backups (*.ssbackup, *.db)", Pattern: "*" + backup.Ext + ";*" + backup.PlainExt},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
@@ -60,18 +57,18 @@ func (a *App) SelectBackupFile() (string, error) {
 }
 
 func (a *App) SelectSSHKeyFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select the SSH private key",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
 	})
 }
 
 func (a *App) SelectRecoveryKeyFile() (string, error) {
-	return wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+	return a.openFile(FileDialog{
 		Title: "Select the recovery key",
-		Filters: []wailsRuntime.FileFilter{
+		Filters: []FileFilter{
 			{DisplayName: "Recovery keys (*.key)", Pattern: "*.key"},
 			{DisplayName: "All Files", Pattern: "*.*"},
 		},
@@ -104,10 +101,10 @@ func (a *App) CreateRecoveryKey() (models.RecoveryKeyInfo, error) {
 	if err != nil {
 		return models.RecoveryKeyInfo{}, err
 	}
-	path, err := wailsRuntime.SaveFileDialog(a.ctx, wailsRuntime.SaveDialogOptions{
+	path, err := a.saveFile(FileDialog{
 		Title:           "Save the recovery key",
 		DefaultFilename: "syslogstudio-recovery-" + id + ".key",
-		Filters:         []wailsRuntime.FileFilter{{DisplayName: "Recovery keys (*.key)", Pattern: "*.key"}},
+		Filters:         []FileFilter{{DisplayName: "Recovery keys (*.key)", Pattern: "*.key"}},
 	})
 	if err != nil || path == "" {
 		return models.RecoveryKeyInfo{}, err
@@ -255,9 +252,7 @@ func (a *App) fetchBackup(ref models.BackupRef, creds backup.Credentials, dst st
 		name = filepath.Base(ref.Path)
 	}
 	f, err := backup.Unseal(src, size, creds, dst, func(p float64) {
-		if a.ctx != nil {
-			wailsRuntime.EventsEmit(a.ctx, "backup:openProgress", p*100)
-		}
+		a.emit("backup:openProgress", p*100)
 	})
 	src.Close()
 	if err != nil {

@@ -94,15 +94,31 @@ func TestSignatureEnforcedWithEmbeddedKey(t *testing.T) {
 	}
 }
 
-// The quit an update ends with goes through SetQuit's function: the window's
+// The quit an update ends with is the one the application gave: the window's
 // own close can be intercepted, and an update that leaves the application
 // running cannot replace it.
 func TestQuitApp_UsesTheQuitItWasGiven(t *testing.T) {
 	s := NewService("o", "r")
+	s.quitApp() // with no application behind it, nothing to quit
 	called := false
-	s.SetQuit(func() { called = true })
-	s.quitApp(context.Background())
+	s.Start(context.Background(), Hooks{Quit: func() { called = true }})
+	s.quitApp()
 	if !called {
-		t.Fatal("quitApp did not use the quit set with SetQuit")
+		t.Fatal("quitApp did not use the quit it was given")
+	}
+}
+
+// Where an update is not applied here, the release page opens in the browser,
+// through the application rather than a window toolkit of the updater's own.
+func TestABrowserUpdateOpensThePageItWasGiven(t *testing.T) {
+	s := NewService("o", "r")
+	opened := ""
+	s.Start(context.Background(), Hooks{OpenURL: func(url string) { opened = url }})
+	s.pending = &pending{mode: applyBrowser, assetURL: "https://example.invalid/release"}
+	if err := s.DownloadAndApply(); err != nil {
+		t.Fatal(err)
+	}
+	if opened != "https://example.invalid/release" {
+		t.Errorf("opened %q", opened)
 	}
 }
