@@ -132,6 +132,8 @@ export function GetNotifyStats():Promise<notify.Stats>;
 
 export function GetOwnDatabase():Promise<models.OwnDatabase>;
 
+export function GetPreferences():Promise<Record<string, string>>;
+
 export function GetRecoveryKey():Promise<models.RecoveryKeyInfo>;
 
 export function GetScenarioDurationSeconds():Promise<number>;
@@ -231,6 +233,8 @@ export function SaveBackupDestinationForm(arg1:models.BackupDestination,arg2:str
 export function SaveNotifyRoute(arg1:notify.Route):Promise<void>;
 
 export function SaveNotifySink(arg1:notify.SinkConfig):Promise<void>;
+
+export function SavePreference(arg1:string,arg2:string):Promise<void>;
 
 export function SaveServerConfig(arg1:models.ServerConfig):Promise<void>;
 

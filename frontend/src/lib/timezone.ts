@@ -1,4 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
+import { getPreference, keep } from './persist';
 
 // Which clock timestamps are shown in.
 //
@@ -19,8 +20,6 @@ export interface TimezonePreference {
     /** IANA zone name, only consulted when mode is 'manual'. */
     zone: string;
 }
-
-const STORAGE_KEY = 'syslogstudio-timezone';
 
 /** The zone the host is in, as IANA names it. */
 export function systemZone(): string {
@@ -46,7 +45,7 @@ function isValidZone(zone: string): boolean {
 function getInitial(): TimezonePreference {
     const fallback: TimezonePreference = { mode: 'auto', zone: systemZone() };
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = getPreference('timezone');
         if (!raw) return fallback;
         const parsed = JSON.parse(raw) as Partial<TimezonePreference>;
         const mode = parsed.mode === 'utc' || parsed.mode === 'manual' ? parsed.mode : 'auto';
@@ -63,9 +62,7 @@ function getInitial(): TimezonePreference {
 
 export const timezone = writable<TimezonePreference>(getInitial());
 
-timezone.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch {}
-});
+keep(timezone, 'timezone', JSON.stringify);
 
 /** The IANA zone actually in effect, whatever the mode. */
 export const activeZone = derived(timezone, ($tz) =>

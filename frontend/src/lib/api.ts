@@ -342,6 +342,11 @@ export const exportSelection = (ids: string[], format: string, timezone: string)
 export const exportMessages = (messages: SyslogMessage[], format: string, timezone: string): Promise<string> =>
     callGo('ExportMessages', messages, format, timezone);
 
+// --- Preferences ---
+// Go's side of lib/persist.ts, which everything else goes through.
+export const getPreferences = (): Promise<Record<string, string>> => callGo('GetPreferences');
+export const savePreference = (key: string, value: string): Promise<void> => callGo('SavePreference', key, value);
+
 // --- Window and tray ---
 // What the close button does: 'ask' (the default), 'quit' or 'background'.
 export type CloseAction = 'ask' | 'quit' | 'background';

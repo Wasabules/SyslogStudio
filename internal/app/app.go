@@ -51,8 +51,10 @@ type App struct {
 	// prefs holds this window's preferences — the close action, update
 	// checks. In-process it is the engine's own store, shared rather than
 	// opened twice on the same file.
-	prefs   *storage.ConfigStore
-	updater *updater.Service
+	prefs *storage.ConfigStore
+	// prefFiles is how the person likes the interface (preferences.go).
+	prefFiles preferenceFiles
+	updater   *updater.Service
 
 	// window is the tray, and whether the application is quitting.
 	window windowState

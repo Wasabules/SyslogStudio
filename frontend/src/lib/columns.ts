@@ -1,4 +1,5 @@
 import { derived, writable } from 'svelte/store';
+import { getPreference, keep } from './persist';
 
 /**
  * The width of each column in the log table, kept across restarts.
@@ -50,15 +51,13 @@ export const DEFAULT_WIDTHS: Record<ColumnKey, number> = {
 export const MIN_WIDTH = 36;
 export const MAX_WIDTH = 900;
 
-const STORAGE_KEY = 'syslogstudio-columns';
-
 export const clampWidth = (px: number): number =>
     Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(px)));
 
 function getInitial(): Record<ColumnKey, number> {
     const widths = { ...DEFAULT_WIDTHS };
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = getPreference('columns');
         if (!raw) return widths;
         const stored = JSON.parse(raw) as Partial<Record<ColumnKey, unknown>>;
         for (const key of RESIZABLE) {
@@ -69,15 +68,13 @@ function getInitial(): Record<ColumnKey, number> {
                 widths[key] = clampWidth(value);
             }
         }
-    } catch { /* private browsing, or nothing stored yet */ }
+    } catch { /* not JSON: the defaults stand */ }
     return widths;
 }
 
 export const columnWidths = writable<Record<ColumnKey, number>>(getInitial());
 
-columnWidths.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch {}
-});
+keep(columnWidths, 'columns', JSON.stringify);
 
 // --- order -------------------------------------------------------------------
 //
@@ -102,11 +99,9 @@ export const DEFAULT_ORDER: AnyColumn[] = [
  */
 export const DEFAULT_HIDDEN: AnyColumn[] = ['received', 'procID', 'facility', 'msgID', 'version'];
 
-const HIDDEN_KEY = 'syslogstudio-columns-hidden';
-
 function initialHidden(): AnyColumn[] {
     try {
-        const raw = localStorage.getItem(HIDDEN_KEY);
+        const raw = getPreference('columns-hidden');
         if (raw === null) return [...DEFAULT_HIDDEN];
         const stored = JSON.parse(raw);
         if (!Array.isArray(stored)) return [...DEFAULT_HIDDEN];
@@ -118,9 +113,7 @@ function initialHidden(): AnyColumn[] {
 
 export const hiddenColumns = writable<AnyColumn[]>(initialHidden());
 
-hiddenColumns.subscribe(value => {
-    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(value)); } catch {}
-});
+keep(hiddenColumns, 'columns-hidden', JSON.stringify);
 
 /**
  * Show or hide a column, except the last one standing.
@@ -139,11 +132,9 @@ export function toggleColumn(key: AnyColumn) {
 }
 
 
-const ORDER_KEY = 'syslogstudio-column-order';
-
 function initialOrder(): AnyColumn[] {
     try {
-        const raw = localStorage.getItem(ORDER_KEY);
+        const raw = getPreference('column-order');
         if (!raw) return [...DEFAULT_ORDER];
         const stored = JSON.parse(raw);
         if (!Array.isArray(stored)) return [...DEFAULT_ORDER];
@@ -160,9 +151,7 @@ function initialOrder(): AnyColumn[] {
 
 export const columnOrder = writable<AnyColumn[]>(initialOrder());
 
-columnOrder.subscribe(value => {
-    try { localStorage.setItem(ORDER_KEY, JSON.stringify(value)); } catch {}
-});
+keep(columnOrder, 'column-order', JSON.stringify);
 /** The columns actually on screen, in order. */
 export const visibleColumns = derived(
     [columnOrder, hiddenColumns],

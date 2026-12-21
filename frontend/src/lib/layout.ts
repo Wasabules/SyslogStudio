@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { getPreference, keep } from './persist';
 
 /**
  * How wide the message detail panel is, kept across restarts.
@@ -8,8 +9,6 @@ import { writable } from 'svelte/store';
  * tab-separated fields. Which of those someone is doing does not change during
  * a session, so the width is theirs to set once.
  */
-
-const STORAGE_KEY = 'syslogstudio-detail-width';
 
 export const DEFAULT_DETAIL_WIDTH = 350;
 export const MIN_DETAIL_WIDTH = 240;
@@ -29,19 +28,15 @@ export function clampDetailWidth(px: number): number {
 }
 
 function initial(): number {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const value = raw === null ? NaN : Number(raw);
-        if (Number.isFinite(value)) return clampDetailWidth(value);
-    } catch { /* private browsing, or nothing stored */ }
+    const raw = getPreference('detail-width');
+    const value = raw === null ? NaN : Number(raw);
+    if (Number.isFinite(value)) return clampDetailWidth(value);
     return DEFAULT_DETAIL_WIDTH;
 }
 
 export const detailWidth = writable<number>(initial());
 
-detailWidth.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, String(value)); } catch {}
-});
+keep(detailWidth, 'detail-width', String);
 
 export function setDetailWidth(px: number) {
     detailWidth.set(clampDetailWidth(px));

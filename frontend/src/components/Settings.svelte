@@ -4,6 +4,7 @@
     import type { TimezoneMode } from '../lib/timezone';
     import { _ } from 'svelte-i18n';
     import { theme } from '../lib/theme';
+    import { getPreference, setPreference } from '../lib/persist';
     import { appLocale, setLocale, SUPPORTED_LOCALES } from '../lib/i18n';
     import { toastSuccess, toastError } from '../lib/toast';
     import { dbStatsVersion, historyResult } from '../lib/stores';
@@ -74,7 +75,7 @@
     let updateChecking = false;
 
     async function initGeneralSettings() {
-        enableNotifications = localStorage.getItem('syslogstudio-notifications') !== 'false';
+        enableNotifications = getPreference('notifications') !== 'false';
         try {
             const cfg = await getUpdateConfig();
             autoUpdateCheck = cfg.autoCheck;
@@ -85,7 +86,7 @@
     }
 
     function onNotificationsChange() {
-        localStorage.setItem('syslogstudio-notifications', enableNotifications ? 'true' : 'false');
+        setPreference('notifications', enableNotifications ? 'true' : 'false');
     }
 
     function handleKeydown(e: KeyboardEvent) {

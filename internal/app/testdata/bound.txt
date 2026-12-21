@@ -61,6 +61,7 @@ GetNotifyRoutes() []notify.Route
 GetNotifySinks() []notify.SinkConfig
 GetNotifyStats() notify.Stats
 GetOwnDatabase() models.OwnDatabase
+GetPreferences() (map[string]string, error)
 GetRecoveryKey() models.RecoveryKeyInfo
 GetScenarioDurationSeconds() int
 GetServerCertInfo() (models.CertInfo, error)
@@ -111,6 +112,7 @@ SaveBackupDestination(models.BackupDestination) (models.BackupDestination, error
 SaveBackupDestinationForm(models.BackupDestination, string) (models.BackupDestination, error)
 SaveNotifyRoute(notify.Route) error
 SaveNotifySink(notify.SinkConfig) error
+SavePreference(string, string) error
 SaveServerConfig(models.ServerConfig)
 SaveSimulatorConfig(models.SimulatorConfig)
 SaveSourceRule(models.SourceRule) (models.SourceRule, error)

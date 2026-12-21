@@ -1,6 +1,7 @@
 import { addMessages, stats as statsStore, serverStatus as statusStore, alertHistory,
          pendingImportPath, activeView, dbStatsVersion } from './stores';
 import type { SyslogMessage, ServerStats, ServerStatus, AlertEvent } from './stores';
+import { getPreference } from './persist';
 
 let notificationsReady = false;
 
@@ -63,10 +64,10 @@ function formatNotification(event: AlertEvent): { title: string; body: string } 
     };
 }
 
-// notificationsEnabled reflects the Settings "system notifications" toggle,
-// persisted to localStorage (default on).
+// notificationsEnabled reflects the Settings "system notifications" toggle
+// (default on).
 function notificationsEnabled(): boolean {
-    return localStorage.getItem('syslogstudio-notifications') !== 'false';
+    return getPreference('notifications') !== 'false';
 }
 
 function sendSystemNotification(event: AlertEvent) {

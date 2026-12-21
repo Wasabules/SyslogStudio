@@ -254,6 +254,10 @@ export function GetOwnDatabase() {
   return window['go']['app']['App']['GetOwnDatabase']();
 }
 
+export function GetPreferences() {
+  return window['go']['app']['App']['GetPreferences']();
+}
+
 export function GetRecoveryKey() {
   return window['go']['app']['App']['GetRecoveryKey']();
 }
@@ -452,6 +456,10 @@ export function SaveNotifyRoute(arg1) {
 
 export function SaveNotifySink(arg1) {
   return window['go']['app']['App']['SaveNotifySink'](arg1);
+}
+
+export function SavePreference(arg1, arg2) {
+  return window['go']['app']['App']['SavePreference'](arg1, arg2);
 }
 
 export function SaveServerConfig(arg1) {

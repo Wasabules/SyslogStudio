@@ -1,8 +1,7 @@
 import { addMessages, register, init, getLocaleFromNavigator, locale } from 'svelte-i18n';
 import { derived } from 'svelte/store';
 import en from './en.json';
-
-const STORAGE_KEY = 'syslogstudio-locale';
+import { getPreference, setPreference } from '../persist';
 
 export const SUPPORTED_LOCALES = [
     { code: 'en', label: 'English' },
@@ -18,10 +17,8 @@ export const SUPPORTED_LOCALES = [
 const LOCALE_CODES = SUPPORTED_LOCALES.map(l => l.code);
 
 function getInitialLocale(): string {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored && LOCALE_CODES.includes(stored)) return stored;
-    } catch {}
+    const stored = getPreference('locale');
+    if (stored && LOCALE_CODES.includes(stored)) return stored;
     const nav = getLocaleFromNavigator() || 'en';
     const base = nav.split('-')[0];
     return LOCALE_CODES.includes(base) ? base : 'en';
@@ -49,5 +46,5 @@ export const appLocale = derived(locale, ($locale) => $locale || 'en');
 
 export function setLocale(lang: string) {
     locale.set(lang);
-    try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
+    setPreference('locale', lang);
 }
