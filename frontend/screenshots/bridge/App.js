@@ -447,6 +447,10 @@ const HANDLERS = {
   GetListenOnStart: () => Promise.resolve(true),
   SetListenOnStart: () => Promise.resolve(null),
 
+  // preferences: a page has localStorage, and the interface falls back to it
+  GetPreferences: () => Promise.resolve({}),
+  SavePreference: () => Promise.resolve(null),
+
   // updates and shell
   GetAppVersion: () => Promise.resolve('v1.11.0'),
   CheckForUpdate: () => Promise.resolve({
@@ -520,4 +524,5 @@ export const {
   GetBackgroundSettings, SetLaunchAtLogin, SetAutoStartListeners, GetAutoStartError, GetDataDirConflict,
   GetSystemService, InstallSystemService, UninstallSystemService, StartSystemService, StopSystemService,
   GetServiceLink, AllowServiceAccess, GetListenOnStart, SetListenOnStart,
+  GetPreferences, SavePreference,
 } = API;

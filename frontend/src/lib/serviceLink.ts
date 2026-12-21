@@ -10,6 +10,7 @@
  */
 import { writable } from 'svelte/store';
 import { getServiceLink, type ServiceLink } from './api';
+import { flushPreferences } from './persist';
 
 export const serviceLink = writable<ServiceLink | null>(null);
 
@@ -36,7 +37,7 @@ export function watchServiceLink(): void {
     refreshServiceLink();
     const rt = (window as any).runtime;
     if (rt?.EventsOnMultiple) {
-        rt.EventsOnMultiple('backend:changed', () => window.location.reload(), -1);
+        rt.EventsOnMultiple('backend:changed', () => flushPreferences().finally(() => window.location.reload()), -1);
         rt.EventsOnMultiple('service:link', () => { refreshServiceLink(); }, -1);
     }
 }

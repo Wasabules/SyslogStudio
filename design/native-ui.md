@@ -25,8 +25,8 @@ what it found and part of what it built. Each step is a pull request, ticked her
 - [x] **1. The application apart from its window.** `internal/app` asks its window through `app.Desktop` and is
   driven through a `Lifecycle` nothing binds; `internal/webview` holds Wails; `internal/layering` keeps it there;
   `internal/app/testdata/bound.txt` shows that what the renderer can call did not change.
-- [ ] **2. The interface's preferences in Go.** The ten localStorage keys — theme, language, time zone, columns,
-  saved filters and the rest — in files both windows read. Released early, so that they have moved before the window
+- [x] **2. The interface's preferences in Go.** The ten localStorage keys — theme, language, time zone, columns,
+  saved filters and the rest — in files both windows read (`internal/app/preferences.go`, `lib/persist.ts`). Released early, so that they have moved before the window
   changes.
 - [ ] **3. The native window's base.** `SyslogStudio ui`: the components, the eight languages, the header, the tabs
   and the status bar. A build without Wails in CI.

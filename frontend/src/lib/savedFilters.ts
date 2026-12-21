@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { getPreference, keep } from './persist';
 import type { FilterCriteria } from './stores';
 
 /**
@@ -19,12 +20,11 @@ export interface SavedFilter {
     criteria: FilterCriteria;
 }
 
-const STORAGE_KEY = 'syslogstudio-saved-filters';
 const MAX_SAVED = 50;
 
 function initial(): SavedFilter[] {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = getPreference('saved-filters');
         if (!raw) return [];
         const stored = JSON.parse(raw);
         if (!Array.isArray(stored)) return [];
@@ -41,9 +41,7 @@ function initial(): SavedFilter[] {
 
 export const savedFilters = writable<SavedFilter[]>(initial());
 
-savedFilters.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch {}
-});
+keep(savedFilters, 'saved-filters', JSON.stringify);
 
 /**
  * Saves the criteria under a name, replacing a set of the same name.

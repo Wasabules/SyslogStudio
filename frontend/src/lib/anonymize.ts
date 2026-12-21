@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { getPreference, keep } from './persist';
 
 // Anonymous mode makes a screenshot shareable: it replaces identifying values
 // with stable stand-ins, everywhere a log is displayed.
@@ -14,21 +15,9 @@ import { writable } from 'svelte/store';
 // the setting says so, because a redaction that silently rewrote the database
 // would be far worse than no redaction at all.
 
-const STORAGE_KEY = 'syslogstudio-anonymous';
+export const anonymous = writable<boolean>(getPreference('anonymous') === 'true');
 
-function getInitial(): boolean {
-    try {
-        return localStorage.getItem(STORAGE_KEY) === 'true';
-    } catch {
-        return false;
-    }
-}
-
-export const anonymous = writable<boolean>(getInitial());
-
-anonymous.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, value ? 'true' : 'false'); } catch {}
-});
+keep(anonymous, 'anonymous', String);
 
 export function toggleAnonymous() {
     anonymous.update(v => !v);

@@ -1,21 +1,18 @@
 import { writable } from 'svelte/store';
+import { getPreference, keep } from './persist';
 
 export type Theme = 'dark' | 'light';
 
-const STORAGE_KEY = 'syslogstudio-theme';
-
 function getInitialTheme(): Theme {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored === 'light' || stored === 'dark') return stored;
-    } catch {}
+    const stored = getPreference('theme');
+    if (stored === 'light' || stored === 'dark') return stored;
     return 'dark';
 }
 
 export const theme = writable<Theme>(getInitialTheme());
 
+keep(theme, 'theme', value => value);
 theme.subscribe(value => {
-    try { localStorage.setItem(STORAGE_KEY, value); } catch {}
     document.documentElement.setAttribute('data-theme', value);
 });
 
