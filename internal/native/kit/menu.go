@@ -2,6 +2,7 @@ package kit
 
 import (
 	"image"
+	"image/color"
 
 	"gioui.org/io/event"
 	"gioui.org/io/key"
@@ -25,6 +26,10 @@ type MenuItem struct {
 	// Hint is the key that does it too, drawn at the end; Why says why an
 	// action is off, under it.
 	Hint, Why string
+	// Keep leaves the menu open when it is chosen: one of several to tick.
+	Keep bool
+	// Dot, when it is not clear, is a round mark before the label.
+	Dot color.NRGBA
 }
 
 // Menu is the state of a context menu: opened where the
@@ -82,7 +87,7 @@ func (m *Menu) item(i int) *widget.Clickable {
 func (m *Menu) Update(gtx C, items []MenuItem) {
 	choose := func(i int) {
 		if i >= 0 && i < len(items) && !items[i].Off && !items[i].Line {
-			m.chosen, m.open = i+1, false
+			m.chosen, m.open = i+1, items[i].Keep
 		}
 	}
 	for i := range items {
@@ -229,6 +234,14 @@ func (s MenuStyle) entry(gtx C, i int, it MenuItem) D {
 					return icon.Layout(gtx, it.Icon, 14, fg)
 				}),
 				layout.Rigid(layout.Spacer{Width: 10}.Layout),
+				layout.Rigid(func(gtx C) D {
+					if it.Dot.A == 0 {
+						return D{}
+					}
+					side := gtx.Dp(8)
+					Fill(gtx, it.Dot, image.Rect(0, 0, side, side), side/2)
+					return D{Size: image.Pt(side+gtx.Dp(8), side)}
+				}),
 				layout.Flexed(1, func(gtx C) D {
 					if it.Why == "" || !it.Off {
 						return s.th.Label(unit.Sp(s.th.TextSize-1), fg, it.Label).Layout(gtx)

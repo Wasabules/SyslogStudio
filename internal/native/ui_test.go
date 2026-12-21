@@ -26,6 +26,7 @@ import (
 	"SyslogStudio/internal/app"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/native/i18n"
+	"SyslogStudio/internal/search"
 )
 
 // *app.App is what the window runs on.
@@ -42,6 +43,11 @@ type fakeApp struct {
 	started  []models.ServerConfig
 	stopped  int
 	prefs    map[string]string
+
+	held, stored []models.SyslogMessage
+	cleared      int
+	queries      []models.QueryOptions
+	exports      []exportAsked
 }
 
 func newFakeApp() *fakeApp {
@@ -91,6 +97,61 @@ func (a *fakeApp) SavePreference(key, value string) error {
 }
 func (a *fakeApp) QuitApplication() {}
 
+func (a *fakeApp) GetMessages(models.FilterCriteria) []models.SyslogMessage {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.held
+}
+func (a *fakeApp) ClearMessages() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.cleared++
+}
+func (a *fakeApp) QueryMessages(q models.QueryOptions) models.PagedResult {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.queries = append(a.queries, q)
+	f := search.CompileFilter(q.Filter)
+	var kept []models.SyslogMessage
+	for _, m := range a.stored {
+		if f.Match(m) {
+			kept = append(kept, m)
+		}
+	}
+	from := min(len(kept), (q.Page-1)*q.PageSize)
+	return models.PagedResult{Messages: kept[from:min(len(kept), from+q.PageSize)], Total: len(kept), Page: q.Page, PageSize: q.PageSize}
+}
+func (a *fakeApp) QueryMessageGroups(filter models.FilterCriteria, field string) []models.GroupSummary {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var out []models.GroupSummary
+	for _, g := range search.Groups(pointers(a.stored), field) {
+		out = append(out, models.GroupSummary{Key: g.Key, Count: len(g.Messages)})
+	}
+	return out
+}
+func (a *fakeApp) LookupAddress(string) models.AddressInfo {
+	return models.AddressInfo{OnLink: true, MAC: "00:11:22:33:44:55", Vendor: "Example"}
+}
+func (a *fakeApp) ExportLogs(filter models.FilterCriteria, format, timezone string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.exports = append(a.exports, exportAsked{filter: filter, format: format, zone: timezone})
+	return "/tmp/out." + format, nil
+}
+func (a *fakeApp) ExportMessages(msgs []models.SyslogMessage, format, timezone string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.exports = append(a.exports, exportAsked{msgs: msgs, format: format, zone: timezone})
+	return "/tmp/out." + format, nil
+}
+
+type exportAsked struct {
+	filter       models.FilterCriteria
+	msgs         []models.SyslogMessage
+	format, zone string
+}
+
 func (a *fakeApp) pref(key string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -99,7 +160,7 @@ func (a *fakeApp) pref(key string) string {
 
 // window drives a ui through Gio's router, with no window and no GPU.
 type window struct {
-	t     *testing.T
+	t     testing.TB
 	u     *ui
 	r     input.Router
 	ops   op.Ops
@@ -107,7 +168,7 @@ type window struct {
 	wakes chan struct{}
 }
 
-func open(t *testing.T, src source, locale string, prefs map[string]string) *window {
+func open(t testing.TB, src source, locale string, prefs map[string]string) *window {
 	t.Helper()
 	tr, err := i18n.Load(os.DirFS(filepath.Join("..", "..", "frontend", "src", "lib", "i18n")), locale)
 	if err != nil {
@@ -121,18 +182,22 @@ func open(t *testing.T, src source, locale string, prefs map[string]string) *win
 		}
 	})
 	w.u.deco = new(widget.Decorations)
-	w.u.reload()
+	w.u.reload(false)
 	w.frame()
 	return w
 }
 
-func (w *window) frame() {
-	w.ops.Reset()
-	w.u.layout(layout.Context{
+func (w *window) gtx() layout.Context {
+	return layout.Context{
 		Ops: &w.ops, Source: w.r.Source(), Now: time.Now(),
 		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
 		Constraints: layout.Exact(w.size),
-	})
+	}
+}
+
+func (w *window) frame() {
+	w.ops.Reset()
+	w.u.layout(w.gtx())
 	w.r.Frame(&w.ops)
 }
 
@@ -411,6 +476,7 @@ func TestDraw(t *testing.T) {
 		t.Skip("SYSLOGSTUDIO_SHOTS names no directory")
 	}
 	running := func(a *fakeApp) {
+		a.held = messages(0, 200)
 		a.status.Running, a.status.UDPRunning, a.status.TCPRunning = true, true, true
 	}
 	for _, c := range []struct {
@@ -418,18 +484,60 @@ func TestDraw(t *testing.T) {
 		size         image.Point
 		prefs        map[string]string
 		set          func(*fakeApp)
+		then         func(*window)
 	}{
-		{"dark", "en", image.Pt(1280, 800), nil, running},
-		{"light-fr", "fr", image.Pt(1280, 800), map[string]string{"theme": "light", "anonymous": "true"}, func(*fakeApp) {}},
-		{"narrow-de", "de", image.Pt(900, 600), nil, func(*fakeApp) {}},
-		{"pt", "pt", image.Pt(1280, 800), nil, running},
-		{"ja", "ja", image.Pt(1280, 800), nil, func(a *fakeApp) { a.locked = true }},
+		{"dark", "en", image.Pt(1280, 800), nil, running, nil},
+		{"light-fr", "fr", image.Pt(1280, 800), map[string]string{"theme": "light", "anonymous": "true"}, running, func(w *window) {
+			w.u.logs.side.msg = w.u.logs.rows[150].msg
+			w.u.logs.goTo(150)
+		}},
+		{"narrow-de", "de", image.Pt(900, 600), nil, running, func(w *window) { w.u.logs.goTo(150) }},
+		{"empty", "fr", image.Pt(1280, 800), nil, func(*fakeApp) {}, nil},
+		{"groups", "en", image.Pt(1280, 800), nil, running, func(w *window) {
+			p := &w.u.logs
+			p.groupBy.Choose(1)
+			p.open["Error"] = true
+			w.rows(8)
+			p.open = map[string]bool{"Error": true}
+			p.reshow()
+			w.frame()
+			w.click("Severity")
+		}},
+		{"history", "fr", image.Pt(1280, 800), map[string]string{"theme": "light"}, func(a *fakeApp) {
+			running(a)
+			a.stored = messages(0, 450)
+		}, func(w *window) {
+			p := &w.u.logs
+			w.click("Historique")
+			w.rows(200)
+			p.table.Select("m3", "m4", "m5")
+			w.frame()
+			p.menus.openRow(w.u, p.rows[4].msg, colHostname)
+		}},
+		{"saved", "en", image.Pt(1280, 800), nil, running, func(w *window) {
+			b := &w.u.logs.bar
+			b.saved = []savedFilter{{ID: "a", Name: "Errors on the web"}, {ID: "b", Name: "Firewall"}}
+			b.put(&w.u.logs, models.FilterCriteria{Search: "(", SearchMode: search.ModeRegex})
+			b.naming = true
+		}},
+		{"pt", "pt", image.Pt(1280, 800), nil, running, nil},
+		{"ja", "ja", image.Pt(1280, 800), nil, func(a *fakeApp) { a.locked = true }, nil},
 	} {
 		a := newFakeApp()
 		c.set(a)
 		w := open(t, a, c.locale, c.prefs)
 		w.size = c.size
 		w.frame()
+		if !a.locked {
+			w.rows(len(a.held))
+		}
+		if c.then != nil {
+			c.then(w)
+		}
+		for range 3 {
+			w.frame()
+			time.Sleep(20 * time.Millisecond)
+		}
 		gpu, err := headless.NewWindow(c.size.X, c.size.Y)
 		if err != nil {
 			t.Fatal(err)

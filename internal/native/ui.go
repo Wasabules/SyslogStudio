@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"log/slog"
 	"strings"
+	"time"
 
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
@@ -16,6 +17,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"SyslogStudio/internal/native/anonymize"
 	"SyslogStudio/internal/native/i18n"
 	"SyslogStudio/internal/native/icon"
 	"SyslogStudio/internal/native/kit"
@@ -59,7 +61,14 @@ type ui struct {
 	quit      widget.Clickable
 
 	server serverControls
+	logs   logsPage
 	toasts kit.Toasts
+
+	// masks are the stand-ins anonymous mode shows; zone is where the times
+	// shown are, and zoneName its name as an export is told it.
+	masks    *anonymize.Mapping
+	zone     *time.Location
+	zoneName string
 }
 
 func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string, wake func()) *ui {
@@ -67,9 +76,28 @@ func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string
 	// The webview's rules for what it reads: dark unless light was chosen.
 	u.th.SetDark(prefs["theme"] != "light")
 	u.anonymous = prefs["anonymous"] == "true"
+	u.masks = anonymize.New()
+	u.zone, u.zoneName = readZone(prefs)
 	u.server.init()
+	u.logs.init(u, prefs)
 	return u
 }
+
+// at is an instant as every list shows it, in the zone chosen.
+func (u *ui) at(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.In(u.zone).Format("2006-01-02 15:04:05")
+}
+
+func (u *ui) number(n int) string { return i18n.FormatNumber(u.tr.Locale(), float64(n)) }
+
+// say shows a passing message, from the goroutine that draws; tell does from
+// any other.
+func (u *ui) say(text string, kind kit.State) { u.toasts.Add(text, kind, time.Now()) }
+
+func (u *ui) tell(text string, kind kit.State) { u.box.post(func() { u.say(text, kind) }) }
 
 // prefer keeps a preference where both windows read it.
 func (u *ui) prefer(key, value string) {
@@ -149,6 +177,9 @@ func (u *ui) layout(gtx C) D {
 			return u.shell(gtx)
 		}),
 	)
+	if u.page == 0 && u.s.loaded && u.s.conflict == "" && !u.s.locked {
+		u.logs.overlay(gtx)
+	}
 	u.th.Toasts(&u.toasts).Layout(gtx)
 	return dims
 }
@@ -162,6 +193,9 @@ func (u *ui) shell(gtx C) D {
 				layout.Rigid(u.serverBar),
 				layout.Rigid(u.anonymousBanner),
 				layout.Flexed(1, func(gtx C) D {
+					if u.page == 0 {
+						return u.logs.layout(gtx)
+					}
 					p := pages[u.page]
 					return u.notice(gtx, p.icon, u.tr.T(p.key), u.tr.T("native.notYet"), nil)
 				}),

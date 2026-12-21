@@ -2,14 +2,13 @@
 // Gio, without a webview: `SyslogStudio ui`. It runs the very application the
 // webview window runs (internal/app), in the same process, and is its Desktop.
 //
-// It draws the window around the pages and none of them yet; they come one at
+// It draws the log and the window around the pages; the other pages come one at
 // a time, in the order design/native-ui.md gives, and the webview stays the
 // window SyslogStudio opens until they have all come.
 package native
 
 import (
 	"context"
-	"errors"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -59,7 +58,7 @@ func Run(opts app.Options, locales fs.FS) error {
 	go func() {
 		defer close(started)
 		life.Start(ctx, desktop{w: w, u: u})
-		u.reload()
+		u.reload(false)
 		go u.watchStorage(ctx.Done())
 	}()
 	go func() {
@@ -120,16 +119,21 @@ type desktop struct {
 
 var _ app.Desktop = desktop{}
 
-// errNoDialogs is what asking for a file answers: nothing this window draws
-// asks for one yet, and the system's dialogs come with the first page that
-// does.
-var errNoDialogs = errors.New("this window has no file dialogs yet")
-
 func (d desktop) Emit(name string, data ...interface{}) { d.u.onEvent(name, data...) }
 
-func (desktop) OpenFile(app.FileDialog) (string, error)      { return "", errNoDialogs }
-func (desktop) OpenDirectory(app.FileDialog) (string, error) { return "", errNoDialogs }
-func (desktop) SaveFile(app.FileDialog) (string, error)      { return "", errNoDialogs }
+func (desktop) OpenFile(d app.FileDialog) (string, error) { return chooseFile(choiceOf(d)) }
+
+func (desktop) OpenDirectory(d app.FileDialog) (string, error) {
+	c := choiceOf(d)
+	c.directory = true
+	return chooseFile(c)
+}
+
+func (desktop) SaveFile(d app.FileDialog) (string, error) {
+	c := choiceOf(d)
+	c.save = true
+	return chooseFile(c)
+}
 
 func (desktop) OpenURL(url string) { openURL(url) }
 
