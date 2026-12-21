@@ -376,6 +376,25 @@ func TestEveryTextExists(t *testing.T) {
 	}
 }
 
+// "ENCAMINHAMENTO" is no "STATS": in every language the sidebar holds its names
+// whole, without taking the page's room.
+func TestTheSidebarHoldsItsNamesInEveryLanguage(t *testing.T) {
+	for _, l := range i18n.Supported {
+		w := open(t, newFakeApp(), l, nil)
+		w.ops.Reset()
+		gtx := layout.Context{Ops: &w.ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(w.size)}
+		width := w.u.sidebarWidth(gtx)
+		if width < 56 || width > 120 {
+			t.Errorf("%s: the sidebar is %d wide", l, width)
+		}
+		for _, p := range pages {
+			if got := w.u.navName(gtx, w.u.th.C.Text, w.u.tr.T(p.key)).Size.X; got > width-2*navMargin {
+				t.Errorf("%s: %q is %d wide in a sidebar of %d", l, w.u.tr.T(p.key), got, width)
+			}
+		}
+	}
+}
+
 func TestSizesAreWrittenAsTheWebviewWritesThem(t *testing.T) {
 	for mb, want := range map[float64]string{0: "< 0.01 MB", 0.5: "512 KB", 3.25: "3.2 MB", 2048: "2.00 GB"} {
 		if got := sizeText(mb); got != want {
@@ -403,6 +422,7 @@ func TestDraw(t *testing.T) {
 		{"dark", "en", image.Pt(1280, 800), nil, running},
 		{"light-fr", "fr", image.Pt(1280, 800), map[string]string{"theme": "light", "anonymous": "true"}, func(*fakeApp) {}},
 		{"narrow-de", "de", image.Pt(900, 600), nil, func(*fakeApp) {}},
+		{"pt", "pt", image.Pt(1280, 800), nil, running},
 		{"ja", "ja", image.Pt(1280, 800), nil, func(a *fakeApp) { a.locked = true }},
 	} {
 		a := newFakeApp()

@@ -213,10 +213,8 @@ type navButton struct {
 	tip   kit.Tip
 }
 
-const sidebarWidth = 56 // dp
-
 func (u *ui) sidebar(gtx C) D {
-	size := image.Pt(gtx.Dp(sidebarWidth), gtx.Constraints.Max.Y)
+	size := image.Pt(u.sidebarWidth(gtx), gtx.Constraints.Max.Y)
 	line := gtx.Dp(1)
 	paint.FillShape(gtx.Ops, u.th.C.Cell, clip.Rect{Max: size}.Op())
 	paint.FillShape(gtx.Ops, u.th.C.Border, clip.Rect{Min: image.Pt(size.X-line, 0), Max: size}.Op())
@@ -279,7 +277,7 @@ func (u *ui) navItem(gtx C, b *navButton, glyph, label, tip string, on bool) D {
 			if on {
 				fg = c.Accent
 			}
-			width := gtx.Dp(48)
+			width := gtx.Constraints.Max.X - 2*gtx.Dp(navMargin)
 			m := op.Record(gtx.Ops)
 			gtx.Constraints = layout.Constraints{Min: image.Pt(width, 0), Max: image.Pt(width, gtx.Constraints.Max.Y)}
 			dims := layout.Inset{Top: 8, Bottom: 8}.Layout(gtx, func(gtx C) D {
@@ -289,7 +287,7 @@ func (u *ui) navItem(gtx C, b *navButton, glyph, label, tip string, on bool) D {
 				return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D { return icon.Layout(gtx, glyph, 18, fg) }),
 					layout.Rigid(layout.Spacer{Height: 3}.Layout),
-					layout.Rigid(u.th.Label(u.navSize(gtx), fg, strings.ToUpper(label)).Layout),
+					layout.Rigid(func(gtx C) D { return u.navName(gtx, fg, label) }),
 				)
 			})
 			call := m.Stop()
@@ -310,28 +308,27 @@ func (u *ui) navItem(gtx C, b *navButton, glyph, label, tip string, on bool) D {
 	return u.th.Tip(&b.tip, tip).Layout(gtx, draw)
 }
 
-// navSize is the size of the names in the sidebar: the largest at which the
-// longest of them fits it, "STATISTIQUES" being wider than "STATS", and one
-// for all, so that they read as one list.
-func (u *ui) navSize(gtx C) unit.Sp {
-	sizes := []unit.Sp{9, 8, 7}
-	gtx.Constraints.Min = image.Point{}
-	for _, size := range sizes[:len(sizes)-1] {
-		fits := true
-		for _, p := range pages {
-			g := gtx
-			g.Constraints.Max.X = 1 << 16
-			m := op.Record(gtx.Ops)
-			dims := u.th.Label(size, u.th.C.Text, strings.ToUpper(u.tr.T(p.key))).Layout(g)
-			m.Stop()
-			fits = fits && dims.Size.X <= gtx.Constraints.Max.X
-		}
-		if fits {
-			return size
-		}
-	}
-	return sizes[len(sizes)-1]
+// navName draws a name of the sidebar at its own width: a minimum would push
+// it to the left of its icon, and a maximum would cut it.
+func (u *ui) navName(gtx C, col color.NRGBA, name string) D {
+	gtx.Constraints = layout.Constraints{Max: image.Pt(1<<16, gtx.Constraints.Max.Y)}
+	return u.th.Label(9, col, strings.ToUpper(name)).Layout(gtx)
 }
+
+// sidebarWidth is .sidebar's 56 pixels, or what the longest of the names
+// needs: "ENCAMINHAMENTO" fits 56 at no size that can be read.
+func (u *ui) sidebarWidth(gtx C) int {
+	widest := 0
+	for _, p := range pages {
+		m := op.Record(gtx.Ops)
+		widest = max(widest, u.navName(gtx, u.th.C.Text, u.tr.T(p.key)).Size.X)
+		m.Stop()
+	}
+	return max(gtx.Dp(56), widest+2*gtx.Dp(navMargin+2))
+}
+
+// navMargin is what is left of the sidebar at each side of a button.
+const navMargin = 4 // dp
 
 // lamp is a round light: green while something runs.
 func lamp(gtx C, col color.NRGBA, size unit.Dp) D {
