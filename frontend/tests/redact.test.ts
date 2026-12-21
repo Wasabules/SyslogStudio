@@ -11,7 +11,7 @@ const cases: { kind: string; in: string; out: string }[] =
     JSON.parse(readFileSync(new URL('../../internal/native/anonymize/testdata/cases.json', import.meta.url), 'utf8'));
 
 const of: Record<string, (s: string, on: boolean) => string> =
-    { ip: redactIP, mac: redactMAC, host: redactHost, text: redactText };
+    { ip: redactIP, mac: redactMAC, host: redactHost, text: (s, on) => redactText(s, on, '') };
 
 test('the stand-ins are the native window\'s', () => {
     resetAnonymousMapping();

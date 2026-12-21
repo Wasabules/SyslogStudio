@@ -34,7 +34,7 @@ export function shownValue(
         case 'msgID': return msg.msgID;
         case 'version': return msg.version ? String(msg.version) : '';
         case 'received': return formatInZone(msg.receivedAt, zone);
-        case 'message': return redactText(msg.message, anonymous);
+        case 'message': return redactText(msg.message, anonymous, msg.hostname);
     }
 }
 
@@ -70,8 +70,8 @@ export function messageAsJSON(msg: SyslogMessage, anonymous: boolean): string {
         msgID: msg.msgID,
         sourceIP: redactIP(msg.sourceIP, anonymous),
         protocol: msg.protocol,
-        structuredData: redactText(msg.structuredData, anonymous),
-        message: redactText(msg.message, anonymous),
+        structuredData: redactText(msg.structuredData, anonymous, msg.hostname),
+        message: redactText(msg.message, anonymous, msg.hostname),
     }, null, 2);
 }
 

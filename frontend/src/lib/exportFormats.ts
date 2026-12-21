@@ -42,8 +42,8 @@ export function asDisplayed(msg: SyslogMessage, anonymous: boolean): SyslogMessa
         ...msg,
         hostname: redactHost(msg.hostname, true),
         sourceIP: redactIP(msg.sourceIP, true),
-        message: redactText(msg.message, true),
-        rawMessage: redactText(msg.rawMessage, true),
-        structuredData: redactText(msg.structuredData, true),
+        message: redactText(msg.message, true, msg.hostname),
+        rawMessage: redactText(msg.rawMessage, true, msg.hostname),
+        structuredData: redactText(msg.structuredData, true, msg.hostname),
     };
 }

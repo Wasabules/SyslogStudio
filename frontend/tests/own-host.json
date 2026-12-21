@@ -1,0 +1,16 @@
+[
+  {"host": "web-01", "text": "<34>1 - web-01 sshd - - - up", "want": "<34>1 - host-01 sshd - - - up"},
+  {"host": "web-01", "text": "WEB-01: web-01 web-01, (web-01).", "want": "host-01: host-01 host-01, (host-01)."},
+  {"host": "web-01", "text": "web-011 my-web-01 web-01-b é", "want": "web-011 my-web-01 web-01-b é"},
+  {"host": "web", "text": "web.corp.local talks to web", "want": "example-01.invalid talks to host-01"},
+  {"host": "web.corp.local", "text": "from web.corp.local.", "want": "from host-01."},
+  {"host": "web.corp.local", "text": "mail to root@web.corp.local", "want": "mail to user-01@example.invalid"},
+  {"host": "web-01", "text": "ssh root@web-01", "want": "ssh root@host-01"},
+  {"host": "a+b(c", "text": "from a+b(c now", "want": "from host-01 now"},
+  {"host": "10.0.0.1", "text": "from 10.0.0.1", "want": "from 192.0.2.1"},
+  {"host": "fe80::1", "text": "from fe80::1", "want": "from 2001:db8::1"},
+  {"host": "localhost", "text": "from localhost", "want": "from localhost"},
+  {"host": "", "text": "nothing here", "want": "nothing here"},
+  {"host": "-", "text": "a - b", "want": "a - b"},
+  {"host": "éa", "text": "éa İ ÉA éa", "want": "host-01 İ ÉA host-01"}
+]

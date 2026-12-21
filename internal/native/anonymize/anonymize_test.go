@@ -36,23 +36,20 @@ func BenchmarkText(b *testing.B) {
 	}
 }
 
-// A raw message carries its sender's name, which nothing in its shape gives
-// away: it is replaced as its column is, and not inside a longer name.
+// The cases are lib/redact.ts's too (frontend/tests/own-host.test.ts), each put
+// to a mapping of its own.
 func TestAMessagesOwnHostIsReplacedInItsText(t *testing.T) {
-	for _, c := range []struct{ host, text, want string }{
-		{"web-01", "<34>1 - web-01 sshd - - - up", "<34>1 - host-01 sshd - - - up"},
-		{"web-01", "WEB-01: web-01, (web-01).", "host-01: host-01, (host-01)."},
-		{"web-01", "web-011 my-web-01 web-01-b é", "web-011 my-web-01 web-01-b é"},
-		{"web", "web.corp.local talks to web", "example-01.invalid talks to host-01"},
-		{"web.corp.local", "from web.corp.local.", "from host-01."},
-		{"10.0.0.1", "from 10.0.0.1", "from 192.0.2.1"},
-		{"localhost", "from localhost", "from localhost"},
-		{"", "nothing here", "nothing here"},
-		{"-", "a - b", "a - b"},
-		{"éa", "éa İ ÉA éa", "host-01 İ ÉA host-01"},
-	} {
-		if got := New().TextFrom(c.host, c.text); got != c.want {
-			t.Errorf("%s in %q: %q, want %q", c.host, c.text, got, c.want)
+	data, err := os.ReadFile("../../../frontend/tests/own-host.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct{ Host, Text, Want string }
+	if err := json.Unmarshal(data, &cases); err != nil || len(cases) == 0 {
+		t.Fatal(len(cases), "cases:", err)
+	}
+	for _, c := range cases {
+		if got := New().TextFrom(c.Host, c.Text); got != c.Want {
+			t.Errorf("%s in %q: %q, want %q", c.Host, c.Text, got, c.Want)
 		}
 	}
 }

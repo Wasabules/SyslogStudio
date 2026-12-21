@@ -75,6 +75,8 @@ var (
 	values = regexp.MustCompile(strings.Join([]string{macPattern, ipv4Pattern, emailPattern, ipv6Pattern, domainPattern}, "|"))
 	isMAC  = regexp.MustCompile("^" + macPattern + "$")
 	isIPv4 = regexp.MustCompile("^" + ipv4Pattern + "$")
+	// isDomain is what an e-mail address may have after its "@".
+	isDomain = regexp.MustCompile(`^[\w.-]+\.[a-zA-Z]{2,}$`)
 
 	quotedUser = regexp.MustCompile(`(?i)\b(user|username|account|login|for user|as user)\s+['"]([^'"]{1,64})['"]`)
 	bareUser   = regexp.MustCompile(`(?i)\b(?:for user|user|logged in as|authenticated as)\s+([A-Za-z_][\w.@-]{1,63})\b`)
@@ -175,6 +177,7 @@ func (m *Mapping) TextFrom(host, text string) string {
 		return m.Text(text)
 	}
 	lower, name := asciiLower(text), asciiLower(host)
+	mailed := isDomain.MatchString(host) // An address is replaced whole, its user included.
 	var b strings.Builder
 	last := 0
 	for from := 0; ; {
@@ -189,7 +192,7 @@ func (m *Mapping) TextFrom(host, text string) string {
 		before, _ := utf8.DecodeLastRuneInString(text[:i])
 		after, size := utf8.DecodeRuneInString(text[end:])
 		dotted := after == '.' && strings.IndexFunc(text[end+size:], isWord) == 0
-		if i > 0 && (isWord(before) || before == '-' || before == '.') || end < len(text) && (isWord(after) || after == '-' || dotted) {
+		if i > 0 && (isWord(before) || before == '-' || before == '.' || before == '@' && mailed) || end < len(text) && (isWord(after) || after == '-' || dotted) {
 			continue
 		}
 		b.WriteString(text[last:i])

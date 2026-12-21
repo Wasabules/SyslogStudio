@@ -16,7 +16,10 @@
     async function copyRaw() {
         if ($selectedMessage) {
             try {
-                await navigator.clipboard.writeText($selectedMessage.rawMessage);
+                // What is shown, as every other copy: in anonymous mode the
+                // line is on its way to somebody else.
+                const { rawMessage, hostname } = $selectedMessage;
+                await navigator.clipboard.writeText(redactText(rawMessage, $anonymous, hostname));
                 toastSuccess($_('log.copiedToClipboard'));
             } catch (e: any) {
                 toastError($_('log.failedToCopy'));
@@ -190,13 +193,13 @@
             {#if msg.structuredData}
                 <div class="field full">
                     <span class="label">{$_('log.structuredData')}</span>
-                    <pre class="sd-block">{redactText(msg.structuredData, $anonymous)}</pre>
+                    <pre class="sd-block">{redactText(msg.structuredData, $anonymous, msg.hostname)}</pre>
                 </div>
             {/if}
 
             <div class="field full">
                 <span class="label">{$_('log.message')}</span>
-                <pre class="message-block">{redactText(msg.message, $anonymous)}</pre>
+                <pre class="message-block">{redactText(msg.message, $anonymous, msg.hostname)}</pre>
             </div>
 
             <div class="field full">
@@ -204,7 +207,7 @@
                     <span class="label">{$_('log.rawMessage')}</span>
                     <button class="copy-btn" on:click={copyRaw}>{$_('log.copy')}</button>
                 </div>
-                <pre class="raw-block">{redactText(msg.rawMessage, $anonymous)}</pre>
+                <pre class="raw-block">{redactText(msg.rawMessage, $anonymous, msg.hostname)}</pre>
             </div>
         </div>
     </div>

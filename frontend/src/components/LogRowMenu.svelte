@@ -66,7 +66,7 @@
     async function copyPicked(asJSON: boolean) {
         const text = asJSON
             ? '[\n' + picked.map(m => messageAsJSON(m, $anonymous)).join(',\n') + '\n]'
-            : picked.map(m => redactText(m.message, $anonymous)).join('\n');
+            : picked.map(m => redactText(m.message, $anonymous, m.hostname)).join('\n');
         await copy(text);
     }
 
@@ -138,8 +138,8 @@
 <div class="row-menu-backdrop" on:click={onClose} on:contextmenu|preventDefault={onClose}></div>
 
 <div class="row-menu" bind:this={el} style="left:{left}px; top:{top}px" role="menu">
-    <button on:click={() => copy(redactText(msg.message, $anonymous))}>{$_('log.copyMessage')}</button>
-    <button on:click={() => copy(redactText(msg.rawMessage, $anonymous))}>{$_('log.copyRaw')}</button>
+    <button on:click={() => copy(redactText(msg.message, $anonymous, msg.hostname))}>{$_('log.copyMessage')}</button>
+    <button on:click={() => copy(redactText(msg.rawMessage, $anonymous, msg.hostname))}>{$_('log.copyRaw')}</button>
     <button on:click={() => copy(messageAsJSON(msg, $anonymous))}>{$_('log.copyJson')}</button>
     {#if hasCell}
         <button on:click={() => copy(shown)} title={shown}>

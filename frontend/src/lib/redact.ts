@@ -1,7 +1,10 @@
 // The stand-ins anonymous mode shows, and what they replace; the mode itself is
-// in anonymize.ts. The native window has its own copy, in Go
-// (internal/native/anonymize), so that a line reads the same in both: change
-// the two together, both are held to its testdata/cases.json.
+// in anonymize.ts. Apart from it so that they can be tested: a store reads its
+// preference as it loads, which needs the application.
+//
+// The native window has its own copy, in Go (internal/native/anonymize), so
+// that a line reads the same in both: change the two together. Both are held to
+// its testdata/cases.json and to tests/own-host.json.
 
 // One map per category, so the same host keeps the same stand-in whether it
 // came from the hostname column or from inside a message body.
@@ -124,12 +127,44 @@ export function redactHost(host: string, on: boolean): string {
     return assign(hostMap, host, fakeHost);
 }
 
+// One pattern per hostname met, since every line on screen asks for its own.
+const ownHost = new Map<string, RegExp | null>();
+
+// The pattern finding a message's own hostname in its text, or null when it has
+// nothing the values below would miss: an address is recognised by its shape.
+//
+// Not a piece of a longer name, which is another machine's; and not the domain
+// of an e-mail address, which is replaced whole, its user included. No
+// lookbehind: the WebKit of a macOS before 13.3 refuses the pattern.
+function ownHostPattern(host: string): RegExp | null {
+    let re = ownHost.get(host);
+    if (re === undefined) {
+        re = null;
+        if (!KEEP_IPS.has(host) && !RE.isIPv4.test(host) && !host.includes(':') && /[\p{L}\p{N}_]/u.test(host)) {
+            const before = /^[\w.-]+\.[a-zA-Z]{2,}$/.test(host) ? '@' : '';
+            const name = host
+                .replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+                .replace(/[a-z]/gi, c => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+            re = new RegExp(`(^|[^\\p{L}\\p{N}_.${before}-])${name}(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}_])`, 'gu');
+        }
+        ownHost.set(host, re);
+    }
+    return re;
+}
+
 /**
  * Rewrites identifying values inside free text — message bodies, raw lines,
  * structured data.
+ *
+ * `host` is the hostname of the message the text belongs to. A raw line carries
+ * it in its header, and a name with no dot in it looks like any other word:
+ * only the message can say that it is one.
  */
-export function redactText(text: string, on: boolean): string {
+export function redactText(text: string, on: boolean, host: string): string {
     if (!on || !text) return text;
+
+    const own = host ? ownHostPattern(host) : null;
+    if (own) text = text.replace(own, (_m, before) => before + redactHost(host, true));
 
     // Values are matched in ONE pass through a single alternation, not by
     // running each rule over the previous rule's output. Sequential passes let
@@ -166,4 +201,5 @@ export function resetAnonymousMapping() {
     for (const m of [hostMap, ipv4Map, ipv6Map, userMap, domainMap, macMap, emailMap]) {
         m.clear();
     }
+    ownHost.clear();
 }
