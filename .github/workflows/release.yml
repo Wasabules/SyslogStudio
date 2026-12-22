@@ -33,6 +33,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the version, and the commit
         id: version
         env:
@@ -57,6 +60,13 @@ jobs:
               echo "::error::$version already exists."
               exit 1
             fi
+          fi
+          # What a person reads before updating. Written before the release and
+          # not after, because the application shows it as soon as it is out.
+          notes=".github/release-notes/$version.md"
+          if [ "$(head -n 1 "$notes" 2>/dev/null)" != "## What's new in $version" ]; then
+            echo "::error::$notes is missing, or does not start with \"## What's new in $version\". See .github/RELEASING.md."
+            exit 1
           fi
           # The release does not run the tests again: CI has, on this commit.
           passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)"
@@ -172,5 +182,6 @@ jobs:
           # the files were built from.
           tag_name: ${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          generate_release_notes: true
+          name: ${{ env.VERSION }}
+          body_path: .github/release-notes/${{ env.VERSION }}.md
           files: artifacts/*

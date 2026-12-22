@@ -18,10 +18,25 @@ They are kept fourteen days, and downloading them takes a GitHub account. A tria
 - uses the same data as an installed SyslogStudio: make a backup first;
 - is not signed, so Windows and macOS ask before opening it, as they do for a release.
 
+## The notes
+
+Each version has its notes in `.github/release-notes/vX.Y.Z.md`, merged into `main` before the release, which refuses to
+start without them. They become the text of the GitHub release, and what the application shows beside **Update**. Take
+the last ones as a model:
+
+- in English, for a person who uses SyslogStudio: what they can do now, what no longer goes wrong. Not pull requests,
+  file names or dependency versions;
+- the first line is `## What's new in vX.Y.Z`, then one or two sentences that say what the version is about;
+- `### Features`, `### Fixes`, then if needed `### Good to know` (what the person has to do, a new default, a limit) and
+  `### Under the hood`, in a few lines. A section with nothing in it is left out;
+- each entry starts with its subject in bold, and says where it is in the application;
+- everything since the last tag that a person can notice, and nothing that was only broken between two releases;
+- the last line links to the comparison with the version before.
+
 ## Releasing
 
 1. **Actions › Release › Run workflow**, on `main`, with the version (`v1.12.0`), or
-   `gh workflow run release.yml -f version=v1.12.0`. It needs CI to have passed on that commit.
+   `gh workflow run release.yml -f version=v1.12.0`. It needs CI to have passed on that commit, and its notes.
    Pushing a `v*` tag does the same.
 2. The files are built, and the run waits. Download them from it and try them: they already carry
    the version they will be released as.
