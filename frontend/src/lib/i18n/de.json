@@ -1057,9 +1057,6 @@
     "resetDone": "Neues Passwort festgelegt."
   },
   "native": {
-    "notYet": "Diese Seite wird in diesem Fenster noch nicht dargestellt. Alles, was sie zeigt, finden Sie im gewohnten Fenster: Starten Sie SyslogStudio ohne „ui“.",
-    "lockedTitle": "Die Datenbank ist verschlüsselt",
-    "lockedText": "Dieses Fenster kann sie noch nicht entsperren. Öffnen Sie das gewohnte Fenster, indem Sie SyslogStudio ohne „ui“ starten, und geben Sie dort das Passwort ein.",
     "noValue": "(ohne)",
     "dateHint": "JJJJ-MM-TT HH:MM, in der Zeitzone der Liste"
   }

@@ -65,6 +65,7 @@ type fakeApp struct {
 	templates    []models.SourceTemplate
 	devices      []models.SourceDevice
 	reread       models.RereadOptions
+	sec          secrets
 }
 
 func newFakeApp() *fakeApp {
@@ -448,7 +449,7 @@ func TestAConflictOrALockStandsInForTheApplication(t *testing.T) {
 		want string
 	}{
 		{func(a *fakeApp) { a.conflict = "held by process 42" }, "held by process 42"},
-		{func(a *fakeApp) { a.locked = true }, "The database is encrypted"},
+		{func(a *fakeApp) { a.locked = true }, "The log database is encrypted"},
 	} {
 		a := newFakeApp()
 		c.set(a)

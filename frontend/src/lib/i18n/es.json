@@ -1057,9 +1057,6 @@
     "resetDone": "Nueva contraseña establecida."
   },
   "native": {
-    "notYet": "Esta página aún no se dibuja en esta ventana. Todo lo que muestra está en la ventana habitual: inicie SyslogStudio sin «ui».",
-    "lockedTitle": "La base de datos está cifrada",
-    "lockedText": "Esta ventana aún no puede desbloquearla. Abra la ventana habitual, iniciando SyslogStudio sin «ui», y escriba allí la contraseña.",
     "noValue": "(ninguno)",
     "dateHint": "AAAA-MM-DD HH:MM, en la zona horaria de la lista"
   }

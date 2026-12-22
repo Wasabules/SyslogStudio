@@ -106,6 +106,7 @@ func (f *form) field(u *ui, name, value, hint string, put func(string) bool, loo
 			switch ev.(type) {
 			case widget.SubmitEvent:
 				f.entered = true
+				gtx.Execute(op.InvalidateCmd{}) // What reads it was laid out already.
 			case widget.ChangeEvent:
 				f.touch(gtx)
 			}

@@ -78,6 +78,8 @@ type ui struct {
 	simulator simulatorPage
 
 	settings settingsDialog
+	tls      tlsDialog
+	unlock   unlockScreen
 	rule     *ruleEditor
 	question confirm
 	// shown are the dialogs drawn so far in this frame, the one on top last,
@@ -220,7 +222,7 @@ func (u *ui) layout(gtx C) D {
 			case u.s.conflict != "":
 				return u.conflictScreen(gtx)
 			case u.s.locked:
-				return u.notice(gtx, "lock", u.tr.T("native.lockedTitle"), u.tr.T("native.lockedText"), nil)
+				return u.unlock.layout(gtx, u)
 			}
 			return u.shell(gtx)
 		}),
@@ -233,6 +235,7 @@ func (u *ui) layout(gtx C) D {
 			u.routing.overlay(gtx, u)
 		}
 		u.settings.layout(gtx, u)
+		u.tls.layout(gtx, u)
 		if u.rule != nil && u.rule.layout(gtx, u) {
 			u.rule = nil
 		}

@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"gioui.org/layout"
 	"image"
 
 	"gioui.org/op"
@@ -9,7 +10,7 @@ import (
 
 // Flow lays children out left to right, onto as many rows as they need, each
 // centred on its row's height: chips, a breadcrumb, a row of buttons.
-func Flow(gtx C, gap unit.Dp, children ...func(C) D) D {
+func Flow(gtx C, gap unit.Dp, children ...layout.Widget) D {
 	width, sp := gtx.Constraints.Max.X, gtx.Dp(gap)
 	type placed struct {
 		call op.CallOp

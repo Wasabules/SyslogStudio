@@ -79,7 +79,7 @@ func column(gap unit.Dp, ws ...layout.Widget) layout.Widget {
 // line is side by side, each its own width, on as many rows as it takes.
 func line(gap unit.Dp, ws ...layout.Widget) layout.Widget {
 	return func(gtx C) D {
-		var kept []func(C) D
+		var kept []layout.Widget
 		for _, w := range ws {
 			if w != nil {
 				kept = append(kept, w)

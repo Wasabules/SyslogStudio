@@ -26,6 +26,8 @@ type storagePane struct {
 	kept  string
 	dirty bool
 	busy  bool
+
+	encryption encryptionPane
 }
 
 var retentionPresets = []int{1, 7, 30, 90, 180, 365}
@@ -40,6 +42,7 @@ func (p *storagePane) enter(u *ui) {
 			p.kept = "custom"
 		}
 	})
+	p.encryption.enter(u)
 	go u.refreshStorage()
 }
 
@@ -73,7 +76,7 @@ func (p *storagePane) parts(gtx C, u *ui) []layout.Widget {
 	}
 	parts = append(parts, p.retention(u)...)
 	parts = append(parts, p.forecast(u), p.information(u))
-	return append(parts, line(8,
+	parts = append(parts, line(8,
 		f.small(u, "compact", kit.Secondary, t("settings.compactDatabase"), p.busy, func() {
 			p.work(u, u.app.CompactDatabase, "settings.compactSuccess")
 		}),
@@ -82,6 +85,7 @@ func (p *storagePane) parts(gtx C, u *ui) []layout.Widget {
 				p.work(u, u.app.ClearDatabase, "settings.clearSuccess")
 			})
 		})))
+	return append(parts, p.encryption.parts(u)...)
 }
 
 func (p *storagePane) work(u *ui, do func() error, done string) {

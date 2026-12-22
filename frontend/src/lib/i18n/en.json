@@ -1057,9 +1057,6 @@
     "resetDone": "New password set."
   },
   "native": {
-    "notYet": "This page is not drawn in this window yet. Everything it shows is in the usual window: start SyslogStudio without \"ui\".",
-    "lockedTitle": "The database is encrypted",
-    "lockedText": "This window cannot unlock it yet. Open the usual window, by starting SyslogStudio without \"ui\", and type the password there.",
     "noValue": "(none)",
     "dateHint": "YYYY-MM-DD HH:MM, in the time zone the list is shown in"
   }
