@@ -199,6 +199,18 @@ func (m RouteMatch) Matches(msg models.SyslogMessage, compiled *regexp.Regexp, n
 	return inWindow(m.Window, now)
 }
 
+// Matcher is what the conditions match, for a route that is only tried.
+func (m RouteMatch) Matcher() (func(models.SyslogMessage) bool, error) {
+	var re *regexp.Regexp
+	if m.Pattern != "" && m.UseRegex {
+		var err error
+		if re, err = models.SafeCompileRegex(m.Pattern); err != nil {
+			return nil, err
+		}
+	}
+	return func(msg models.SyslogMessage) bool { return m.Matches(msg, re, msg.Timestamp) }, nil
+}
+
 // compiledRoute pairs a route with its prepared regex.
 type compiledRoute struct {
 	route Route

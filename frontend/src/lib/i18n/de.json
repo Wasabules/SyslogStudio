@@ -1123,7 +1123,7 @@
       "needs": "Claude Code wurde auf diesem Computer nicht gefunden. Der Assistent erscheint, sobald es installiert und SyslogStudio neu gestartet ist.",
       "openIt": "Assistenten öffnen",
       "fresh": "Neue Unterhaltung",
-      "intro": "Fragen Sie, was Ihr Netzwerk meldet. Der Assistent durchsucht und zählt die Nachrichten und sieht die Geräte, die Alarme und die Weiterleitung. Er ändert nichts.",
+      "intro": "Fragen Sie, was Ihr Netzwerk meldet. Der Assistent durchsucht und zählt die Nachrichten und sieht die Geräte, die Alarme und die Weiterleitung. Er kann eine Regel oder einen Filter vorbereiten und ändert nichts ohne Ihre Zustimmung.",
       "runs": "Er führt {name} aus, auf diesem Computer installiert und mit Ihrem eigenen Konto angemeldet, mit den Werkzeugen von SyslogStudio und keinen eigenen. Ihre Fragen und die gelesenen Nachrichten gehen an dessen Dienst. Die Unterhaltung wird nicht gespeichert.",
       "ready1": "Was erfordert in den letzten 24 Stunden meine Aufmerksamkeit?",
       "ready2": "Welche Geräte senden die meisten Fehler, und warum?",
@@ -1137,7 +1137,25 @@
       "openAccess": "Einstellungen › KI-Agent öffnen",
       "signedOut": "Niemand ist bei {name} angemeldet: Starten Sie es einmal in einem Terminal, melden Sie sich an und fragen Sie erneut.",
       "otherTools": "Diese Version von {name} hat eigene Werkzeuge behalten. SyslogStudio hat die Sitzung beendet: Der Assistent darf nur die von SyslogStudio haben.",
-      "noServer": "{name} konnte den Server von SyslogStudio nicht starten."
+      "noServer": "{name} konnte den Server von SyslogStudio nicht starten.",
+      "proposal": {
+        "newAlert": "Neue Alarmregel: {name}",
+        "newSource": "Neue Quellenregel: {name}",
+        "newRoute": "Neue Weiterleitungsregel: {name}",
+        "newFilter": "Gespeicherter Filter: {name}",
+        "tried": "Zuletzt geprüfte Nachrichten: {looked}. Davon treffen {matched} zu.",
+        "kept": "Nachrichten des Verlaufs, die er behält: {count}.",
+        "everyMessage": "Jede Nachricht",
+        "regex": "(regulärer Ausdruck)",
+        "add": "Hinzufügen",
+        "keep": "Speichern",
+        "review": "Im Formular öffnen",
+        "show": "Im Protokoll zeigen",
+        "decline": "Nein danke",
+        "added": "Hinzugefügt.",
+        "opened": "Im Formular geöffnet.",
+        "declined": "Abgelehnt."
+      }
     }
   }
 }

@@ -15,7 +15,9 @@ import (
 
 // connected is an agent's program speaking to the server over pipes, as it
 // does over the standard input and output.
-func connected(t *testing.T, ask asker) *mcp.ClientSession {
+func connected(t *testing.T, ask asker) *mcp.ClientSession { return connectedTo(t, false, ask) }
+
+func connectedTo(t *testing.T, proposes bool, ask asker) *mcp.ClientSession {
 	t.Helper()
 	toServer, fromClient := io.Pipe()
 	toClient, fromServer := io.Pipe()
@@ -23,7 +25,7 @@ func connected(t *testing.T, ask asker) *mcp.ClientSession {
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
-		_ = newServer("1.2.3", ask).Run(ctx, &mcp.IOTransport{Reader: toServer, Writer: fromServer})
+		_ = newServer("1.2.3", proposes, ask).Run(ctx, &mcp.IOTransport{Reader: toServer, Writer: fromServer})
 	}()
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "test-agent", Version: "7"}, nil).
 		Connect(ctx, &mcp.IOTransport{Reader: toClient, Writer: fromClient}, nil)
@@ -107,6 +109,25 @@ func TestTheToolsOffered(t *testing.T) {
 				t.Errorf("%s is not among: %s", field, schema)
 			}
 		}
+	}
+}
+
+// The tools that propose are the assistant's: an agent connected from outside
+// has no window to show a proposal in.
+func TestTheAssistantCanPropose(t *testing.T) {
+	s := connectedTo(t, true, nil)
+	list, err := s.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, tool := range list.Tools {
+		if agent.Proposes(tool.Name) {
+			n++
+		}
+	}
+	if n != 4 || len(list.Tools) != 11 {
+		t.Errorf("%d tools, %d that propose", len(list.Tools), n)
 	}
 }
 

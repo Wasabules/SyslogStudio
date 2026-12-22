@@ -1123,7 +1123,7 @@
       "needs": "未在此计算机上找到 Claude Code。安装并重新启动 SyslogStudio 后，助手便会出现。",
       "openIt": "打开助手",
       "fresh": "新对话",
-      "intro": "询问您的网络发生了什么。助手会搜索和统计消息，并查看设备、告警和路由。它不会更改任何内容。",
+      "intro": "询问您的网络发生了什么。助手会搜索和统计消息，并查看设备、告警和路由。它可以准备规则或筛选器，未经您同意不会更改任何内容。",
       "runs": "它运行安装在此计算机上、使用您自己账户登录的 {name}，仅使用 SyslogStudio 的工具，不使用其自带工具。您的问题和它读取的消息会发送到其服务。对话不会保存。",
       "ready1": "过去 24 小时有什么需要我关注？",
       "ready2": "哪些设备发送的错误最多，原因是什么？",
@@ -1137,7 +1137,25 @@
       "openAccess": "打开 设置 › AI 智能体",
       "signedOut": "尚未登录 {name}：请在终端中运行一次并登录，然后重新提问。",
       "otherTools": "此版本的 {name} 保留了自带工具。SyslogStudio 已结束会话：助手只能使用 SyslogStudio 的工具。",
-      "noServer": "{name} 无法启动 SyslogStudio 的服务器。"
+      "noServer": "{name} 无法启动 SyslogStudio 的服务器。",
+      "proposal": {
+        "newAlert": "新告警规则：{name}",
+        "newSource": "新来源规则：{name}",
+        "newRoute": "新路由规则：{name}",
+        "newFilter": "保存的筛选器：{name}",
+        "tried": "已检查的最新消息：{looked} 条，匹配 {matched} 条。",
+        "kept": "历史中符合的消息：{count} 条。",
+        "everyMessage": "所有消息",
+        "regex": "（正则表达式）",
+        "add": "添加",
+        "keep": "保存",
+        "review": "在表单中打开",
+        "show": "在日志中显示",
+        "decline": "不用了",
+        "added": "已添加。",
+        "opened": "已在表单中打开。",
+        "declined": "已拒绝。"
+      }
     }
   }
 }

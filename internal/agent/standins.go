@@ -43,6 +43,10 @@ func (s *standIns) Real(v string) string {
 	return s.with(func(m *anonymize.Mapping) string { return m.Real(v) })
 }
 
+func (s *standIns) RealPattern(v string) string {
+	return s.with(func(m *anonymize.Mapping) string { return m.RealPattern(v) })
+}
+
 // Hide is what a person writes to an agent that reads stand-ins, with its
 // real names replaced: those already given one, those of hosts, and what
 // looks like an address or a user.

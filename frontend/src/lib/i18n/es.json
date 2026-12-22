@@ -1123,7 +1123,7 @@
       "needs": "No se ha encontrado Claude Code en este equipo. El asistente aparece cuando esté instalado y se reinicie SyslogStudio.",
       "openIt": "Abrir el asistente",
       "fresh": "Nueva conversación",
-      "intro": "Pregunte por lo que dice su red. El asistente busca y cuenta los mensajes, y ve los equipos, las alertas y el enrutamiento. No cambia nada.",
+      "intro": "Pregunte por lo que dice su red. El asistente busca y cuenta los mensajes, y ve los equipos, las alertas y el enrutamiento. Puede preparar una regla o un filtro, y no cambia nada sin su acuerdo.",
       "runs": "Ejecuta {name}, instalado en este equipo y conectado con su propia cuenta, con las herramientas de SyslogStudio y ninguna suya. Sus preguntas y los mensajes que lee se envían a su servicio. La conversación no se guarda.",
       "ready1": "¿Qué requiere mi atención en las últimas 24 horas?",
       "ready2": "¿Qué equipos envían más errores, y por qué?",
@@ -1137,7 +1137,25 @@
       "openAccess": "Abrir Ajustes › Agente de IA",
       "signedOut": "Nadie ha iniciado sesión en {name}: ejecútelo una vez en un terminal, inicie sesión y vuelva a preguntar.",
       "otherTools": "Esta versión de {name} conservó herramientas propias. SyslogStudio terminó la sesión: el asistente solo puede tener las de SyslogStudio.",
-      "noServer": "{name} no pudo iniciar el servidor de SyslogStudio."
+      "noServer": "{name} no pudo iniciar el servidor de SyslogStudio.",
+      "proposal": {
+        "newAlert": "Nueva regla de alerta: {name}",
+        "newSource": "Nueva regla de origen: {name}",
+        "newRoute": "Nueva regla de enrutamiento: {name}",
+        "newFilter": "Filtro guardado: {name}",
+        "tried": "Últimos mensajes examinados: {looked}. Coinciden {matched}.",
+        "kept": "Mensajes del historial que conserva: {count}.",
+        "everyMessage": "Todos los mensajes",
+        "regex": "(expresión regular)",
+        "add": "Añadir",
+        "keep": "Guardar",
+        "review": "Abrir en el formulario",
+        "show": "Mostrar en el registro",
+        "decline": "No, gracias",
+        "added": "Añadida.",
+        "opened": "Abierta en el formulario.",
+        "declined": "Propuesta rechazada."
+      }
     }
   }
 }

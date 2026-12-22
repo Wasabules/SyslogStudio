@@ -14,6 +14,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"SyslogStudio/internal/agent"
 	"SyslogStudio/internal/agentcli"
 	"SyslogStudio/internal/app"
 	"SyslogStudio/internal/assistant"
@@ -33,6 +34,7 @@ type assistantSource interface {
 	FindAssistant(context.Context) (agentcli.Program, bool)
 	StartAssistant(path, language string, emit func(assistant.Event)) (app.AssistantSession, error)
 	RevealAgent(text string) string
+	PlanProposal(tool, input string) (*agent.Proposal, error)
 }
 
 // chatKind is who wrote an entry.
@@ -49,9 +51,14 @@ const (
 type chatEntry struct {
 	kind chatKind
 	text string
-	// A call's: its ID, whether it ended, and whether it was refused.
+	// A call's: its ID, what it was, whether it ended, and whether it was
+	// refused.
 	id           string
+	tool, input  string
 	done, failed bool
+	// offer is what the call proposed, once it is known to be sound
+	// (proposal.go).
+	offer *proposal
 	// about is what a question was attached to.
 	about string
 	copy  widget.Clickable
@@ -84,6 +91,8 @@ type assistantPanel struct {
 	gen                           int
 	starting, answering, stopping bool
 	entries                       []*chatEntry
+	// outcomes are what became of the proposals since the last question.
+	outcomes []string
 
 	// attached is what the next question is about (assistantask.go).
 	attached *attachment
@@ -208,6 +217,7 @@ func (u *ui) updateAssistant(gtx C) {
 			u.copy(gtx, u.shownChat(e))
 		}
 	}
+	u.updateProposals(gtx)
 	if p.focus {
 		p.focus = false
 		gtx.Execute(key.FocusCmd{Tag: &p.question})
@@ -219,7 +229,7 @@ func (p *assistantPanel) restart() {
 	if s := p.session; s != nil {
 		go s.Close()
 	}
-	p.session, p.entries, p.attached = nil, nil, nil
+	p.session, p.entries, p.attached, p.outcomes = nil, nil, nil, nil
 	p.gen++
 	p.starting, p.answering, p.stopping, p.focus = false, false, false, true
 }
@@ -235,7 +245,8 @@ func (u *ui) askAssistant(question string) {
 	}
 	p.question.SetText("")
 	entry := &chatEntry{kind: chatQuestion, text: question}
-	question = withAttached(question, p.attached)
+	question = strings.Join(append(p.outcomes, withAttached(question, p.attached)), "\n")
+	p.outcomes = nil
 	var hosts []string
 	if p.attached != nil {
 		hosts = p.attached.hosts
@@ -295,11 +306,14 @@ func (u *ui) assistantSaid(gen int, e assistant.Event) {
 			p.add(&chatEntry{kind: chatAnswer, text: text})
 		}
 	case assistant.Call:
-		p.add(&chatEntry{kind: chatCall, id: e.ID, text: callLine(e.Tool, e.Input)})
+		p.add(&chatEntry{kind: chatCall, id: e.ID, tool: e.Tool, input: e.Input, text: callLine(e.Tool, e.Input)})
 	case assistant.CallDone:
 		if i := slices.IndexFunc(p.entries, func(c *chatEntry) bool { return c.kind == chatCall && c.id == e.ID }); i >= 0 {
 			c := p.entries[i]
 			c.done, c.failed = true, e.Failed
+			if !e.Failed && agent.Proposes(c.tool) {
+				u.readProposal(c)
+			}
 		}
 	case assistant.Done, assistant.Ended:
 		p.answering, p.stopping = false, false
@@ -357,7 +371,7 @@ func callLine(tool, input string) string {
 		}
 		delete(in, k)
 	}
-	for _, k := range []string{"by", "query", "search", "host", "source"} {
+	for _, k := range []string{"name", "by", "query", "search", "host", "source"} {
 		take(k)
 	}
 	rest := make([]string, 0, len(in))

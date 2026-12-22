@@ -231,7 +231,8 @@ starts with the computer, before anyone signs in, and that the window then drive
   search and count the messages, and see the devices, alerts and routing. Read-only, off until
   you switch it on in **Settings › AI agent**, and every call is recorded
 - **Assistant** — with Claude Code installed, a panel beside the messages answers your questions
-  about them, with SyslogStudio's tools and nothing else
+  about them, with SyslogStudio's tools and nothing else, and prepares alert rules, source rules,
+  routes and filters that you add with a button
 
 ### The rest
 

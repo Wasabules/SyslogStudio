@@ -368,14 +368,8 @@ func (b *filterBar) updateSaved(gtx C, p *logsPage) {
 	}
 	name := strings.TrimSpace(b.name.Text())
 	if save && name != "" && !emptyFilter(p.filter) {
-		// Saved again under its name, a filter is the new one, and first.
-		b.saved = slices.DeleteFunc(b.saved, func(f savedFilter) bool { return strings.EqualFold(f.Name, name) })
-		f := savedFilter{ID: fmt.Sprintf("f-%x", time.Now().UnixNano()), Name: name, Criteria: p.filter}
-		b.saved = append([]savedFilter{f}, b.saved...)
-		b.saved = b.saved[:min(len(b.saved), savedFiltersMax)]
+		b.keep(p.u, name, p.filter)
 		b.name.SetText("")
-		p.u.prefer("saved-filters", savedText(b.saved))
-		p.u.say(p.u.tr.T("filter.filterSaved", "name", name), kit.StateGood)
 	}
 	for _, f := range slices.Clone(b.saved) {
 		if b.click(b.apply, f.ID).Clicked(gtx) {
@@ -387,6 +381,17 @@ func (b *filterBar) updateSaved(gtx C, p *logsPage) {
 			p.u.prefer("saved-filters", savedText(b.saved))
 		}
 	}
+}
+
+// keep saves a filter under a name. Saved again under it, the filter is the
+// new one, and first.
+func (b *filterBar) keep(u *ui, name string, c models.FilterCriteria) {
+	b.saved = slices.DeleteFunc(b.saved, func(f savedFilter) bool { return strings.EqualFold(f.Name, name) })
+	f := savedFilter{ID: fmt.Sprintf("f-%x", time.Now().UnixNano()), Name: name, Criteria: c}
+	b.saved = append([]savedFilter{f}, b.saved...)
+	b.saved = b.saved[:min(len(b.saved), savedFiltersMax)]
+	u.prefer("saved-filters", savedText(b.saved))
+	u.say(u.tr.T("filter.filterSaved", "name", name), kit.StateGood)
 }
 
 func (b *filterBar) click(of map[string]*widget.Clickable, id string) *widget.Clickable {

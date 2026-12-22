@@ -376,6 +376,7 @@ func mcpCommand(args []string) int {
 	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	dataDir := fs.String("data-dir", "", "data directory of the SyslogStudio to ask")
+	proposes := fs.Bool(agent.AssistantFlag, false, "offer the tools that propose, for the window's assistant")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -387,7 +388,7 @@ func mcpCommand(args []string) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := mcpserver.Serve(ctx, *dataDir, updater.GetAppVersion(), os.Stdin, out); err != nil && ctx.Err() == nil {
+	if err := mcpserver.Serve(ctx, *dataDir, updater.GetAppVersion(), *proposes, os.Stdin, out); err != nil && ctx.Err() == nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		return 1
 	}

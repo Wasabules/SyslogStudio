@@ -33,6 +33,7 @@ type Source interface {
 	QueryMessageGroups(filter models.FilterCriteria, groupField string) []models.GroupSummary
 	GetSourceDevices() []models.SourceDevice
 	GetAlertRules() []models.AlertRule
+	GetSourceRules() []models.SourceRule
 	GetAlertHistory() []models.AlertEvent
 	GetNotifyRoutes() []notify.Route
 	GetNotifySinks() []notify.SinkConfig
@@ -155,16 +156,12 @@ func (a *Answerer) answer(ctx context.Context, req Request) (out any, asked stri
 				got <- result{err: errors.New("SyslogStudio failed on this question")}
 			}
 		}()
-		src, done, err := a.Source()
+		q, done, err := a.question(ctx, access)
 		if err != nil {
 			got <- result{err: err}
 			return
 		}
 		defer done()
-		q := &question{ctx: ctx, src: src, version: a.Version, now: time.Now()}
-		if access.Masked {
-			q.masks = &a.masks
-		}
 		v, err := t(q, req.Input)
 		got <- result{v, err}
 	}()
@@ -209,6 +206,18 @@ type question struct {
 	masks   *standIns // nil when the real values are shown
 }
 
+func (a *Answerer) question(ctx context.Context, access Access) (*question, func(), error) {
+	src, done, err := a.Source()
+	if err != nil {
+		return nil, nil, err
+	}
+	q := &question{ctx: ctx, src: src, version: a.Version, now: time.Now()}
+	if access.Masked {
+		q.masks = &a.masks
+	}
+	return q, done, nil
+}
+
 // tools are what answers each.
 var tools = map[string]func(*question, json.RawMessage) (any, error){
 	ToolStatus:   tool((*question).status),
@@ -218,6 +227,11 @@ var tools = map[string]func(*question, json.RawMessage) (any, error){
 	ToolDevices:  tool((*question).devices),
 	ToolAlerts:   tool((*question).alerts),
 	ToolRouting:  tool((*question).routing),
+
+	ToolProposeAlert:  tool((*question).proposeAlert),
+	ToolProposeSource: tool((*question).proposeSource),
+	ToolProposeRoute:  tool((*question).proposeRoute),
+	ToolProposeFilter: tool((*question).proposeFilter),
 }
 
 func tool[In, Out any](run func(*question, In) (Out, error)) func(*question, json.RawMessage) (any, error) {
@@ -273,19 +287,21 @@ func (q *question) history() error {
 // severities are the names an agent may use, most urgent first.
 var severities = []string{"emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"}
 
+func severity(name string) (int, error) {
+	i := slices.Index(severities, strings.ToLower(name))
+	if i < 0 {
+		return 0, fmt.Errorf("severity is one of %s, not %q", strings.Join(severities, ", "), name)
+	}
+	return i, nil
+}
+
 // criteria is the filter as the history takes it. What it would pass over in
 // silence is an error here: an agent has no window to see that a word it wrote
 // was not applied.
 func (q *question) criteria(f Filter) (models.FilterCriteria, error) {
-	real := func(s string) string {
-		if q.masks == nil {
-			return s
-		}
-		return q.masks.Real(s)
-	}
 	c := models.FilterCriteria{
-		Search: real(f.Query), SearchMode: f.Mode,
-		Hostname: real(f.Host), AppName: real(f.App), SourceIP: real(f.Source),
+		Search: q.realPattern(f.Query, f.Mode == search.ModeRegex), SearchMode: f.Mode,
+		Hostname: q.real(f.Host), AppName: q.real(f.App), SourceIP: q.real(f.Source),
 	}
 	switch f.Mode {
 	case "", search.ModeText, search.ModeFTS, search.ModeRegex:
@@ -296,9 +312,9 @@ func (q *question) criteria(f Filter) (models.FilterCriteria, error) {
 		return c, fmt.Errorf("the query cannot be read (%s)", plan.Error.Error())
 	}
 	if f.Severity != "" {
-		i := slices.Index(severities, strings.ToLower(f.Severity))
-		if i < 0 {
-			return c, fmt.Errorf("severity is one of %s, not %q", strings.Join(severities, ", "), f.Severity)
+		i, err := severity(f.Severity)
+		if err != nil {
+			return c, err
 		}
 		for s := range i + 1 {
 			c.Severities = append(c.Severities, s)
@@ -590,6 +606,20 @@ func (q *question) routing(Nothing) (Routing, error) {
 		})
 	}
 	return out, nil
+}
+
+// real is what an agent wrote, with the real names in the place of the
+// stand-ins it was given.
+func (q *question) real(s string) string { return q.realPattern(s, false) }
+
+func (q *question) realPattern(s string, regex bool) string {
+	switch {
+	case q.masks == nil:
+		return s
+	case regex:
+		return q.masks.RealPattern(s)
+	}
+	return q.masks.Real(s)
 }
 
 // host, ip and text are values as the agent may see them: real, or stand-ins.
