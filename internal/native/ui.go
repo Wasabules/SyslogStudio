@@ -101,6 +101,7 @@ type ui struct {
 	speak func(locale string) (*i18n.Catalog, error)
 
 	toasts kit.Toasts
+	saves  queue
 
 	// masks are the stand-ins anonymous mode shows; zone is where the times
 	// shown are, and zoneName its name as an export is told it.
@@ -146,11 +147,11 @@ func (u *ui) tell(text string, kind kit.State) { u.box.post(func() { u.say(text,
 
 // prefer keeps a preference where both windows read it.
 func (u *ui) prefer(key, value string) {
-	go func() {
+	u.saves.add(func() {
 		if err := u.app.SavePreference(key, value); err != nil {
 			slog.Warn("a preference was not kept", "preference", key, "error", err)
 		}
-	}()
+	})
 }
 
 func (u *ui) setDark(dark bool) {
