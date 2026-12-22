@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"strconv"
 	"strings"
+	"sync"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
@@ -44,17 +45,57 @@ func ask[T any](u *ui, get func() T, then func(T)) {
 }
 
 // do runs something that may fail, and says the error unless done takes it.
-func (u *ui) do(work func() error, done func(error)) {
-	go func() {
-		err := work()
-		u.box.post(func() {
-			if done != nil {
-				done(err)
-			} else if err != nil {
-				u.say(err.Error(), kit.StateBad)
-			}
-		})
-	}()
+func (u *ui) do(work func() error, done func(error)) { go u.finish(work, done) }
+
+func (u *ui) finish(work func() error, done func(error)) {
+	err := work()
+	u.box.post(func() {
+		if done != nil {
+			done(err)
+		} else if err != nil {
+			u.say(err.Error(), kit.StateBad)
+		}
+	})
+}
+
+// save is do for what keeps a setting: one after the other, as they were
+// changed. On goroutines of their own, two changes in a row could arrive the
+// other way round, and the older one stay.
+func (u *ui) save(work func() error, done func(error)) {
+	u.saves.add(func() { u.finish(work, done) })
+}
+
+// queue runs what it is given in the order it was, away from the caller. Its
+// goroutine ends with the last of it.
+type queue struct {
+	mu      sync.Mutex
+	waiting []func()
+	running bool
+}
+
+func (q *queue) add(work func()) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.waiting = append(q.waiting, work)
+	if !q.running {
+		q.running = true
+		go q.run()
+	}
+}
+
+func (q *queue) run() {
+	for {
+		q.mu.Lock()
+		if len(q.waiting) == 0 {
+			q.running = false
+			q.mu.Unlock()
+			return
+		}
+		work := q.waiting[0]
+		q.waiting = q.waiting[1:]
+		q.mu.Unlock()
+		work()
+	}
 }
 
 // column is one above another, as wide as there is room for. A nil is left

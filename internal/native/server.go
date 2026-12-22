@@ -165,7 +165,7 @@ func (u *ui) updateServer(gtx C) {
 		return // The field at fault is drawn as such.
 	}
 	sc.asking, sc.err = true, ""
-	go func() {
+	u.saves.add(func() {
 		var err error
 		if running {
 			err = u.app.StopServer()
@@ -183,7 +183,7 @@ func (u *ui) updateServer(gtx C) {
 			}
 			u.setStatus(status)
 		})
-	}()
+	})
 }
 
 // serverControls draws the controls, on as many rows as the width needs.

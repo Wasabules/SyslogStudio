@@ -60,7 +60,7 @@ func (u *ui) templateName(t models.SourceTemplate) string {
 // change has the application do something, then lists the rules there are,
 // whether it could or not.
 func (p *sourcesPane) change(u *ui, work func() error, said func() string) {
-	u.do(work, func(err error) {
+	u.save(work, func(err error) {
 		if err != nil {
 			u.say(err.Error(), kit.StateBad)
 		} else if said != nil {

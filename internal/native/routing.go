@@ -62,7 +62,7 @@ func (p *routingPage) delivered(u *ui, e notify.DeliveryEntry) {
 // change has the application do something, then shows what there is.
 func (p *routingPage) change(u *ui, work func() error, done func()) {
 	p.busy = true
-	u.do(work, func(err error) {
+	u.save(work, func(err error) {
 		p.busy = false
 		if err != nil {
 			u.say(err.Error(), kit.StateBad)

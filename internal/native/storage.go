@@ -52,10 +52,10 @@ func (p *storagePane) keep(u *ui, now bool) {
 	p.dirty = false
 	out := p.cfg
 	out.Path = "" // Where the database is, is not this form's to say.
-	go func() {
+	u.saves.add(func() {
 		u.app.SetStorageConfig(out)
-		u.refreshStorage() // The forecast follows.
-	}()
+		go u.refreshStorage() // The forecast follows.
+	})
 }
 
 func (p *storagePane) parts(gtx C, u *ui) []layout.Widget {
