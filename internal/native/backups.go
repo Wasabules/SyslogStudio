@@ -97,13 +97,25 @@ func (p *backupsPane) keep(u *ui, now bool) {
 // try runs something short, and shows why it could not be done.
 func (p *backupsPane) try(u *ui, work func() error, then func()) {
 	p.err = ""
-	u.save(work, func(err error) {
+	u.do(work, p.done(then))
+}
+
+// change is try for the destinations, kept in the order they were changed. It
+// is not for what may wait for somebody, like a file dialog: every setting
+// changed meanwhile would wait with it.
+func (p *backupsPane) change(u *ui, work func() error, then func()) {
+	p.err = ""
+	u.save(work, p.done(then))
+}
+
+func (p *backupsPane) done(then func()) func(error) {
+	return func(err error) {
 		if err != nil {
 			p.err = err.Error()
 			return
 		}
 		then()
-	})
+	}
 }
 
 var backupKinds = []string{"folder", "sftp", "ftps", "ftp"}
@@ -264,12 +276,12 @@ func (p *backupsPane) destination(u *ui, d models.BackupDestination) layout.Widg
 		line(8,
 			taken(f.tick(u, "on."+d.ID, &enabled, t("backup.dest.enabled")), &enabled, func(on bool) {
 				d.Enabled = on
-				p.try(u, func() error { _, err := u.app.SaveBackupDestinationForm(d, ""); return err }, func() { p.enter(u) })
+				p.change(u, func() error { _, err := u.app.SaveBackupDestinationForm(d, ""); return err }, func() { p.enter(u) })
 			}),
 			f.small(u, "edit."+d.ID, kit.Secondary, t("backup.dest.edit"), false, func() { u.destination = editDestination(&d) }),
 			f.small(u, "delete."+d.ID, kit.Danger, t("backup.dest.delete"), false, func() {
 				u.question.ask(t("backup.dest.delete"), t("backup.dest.deleteConfirm", "name", d.Name), t("backup.dest.delete"), func() {
-					p.try(u, func() error { return u.app.DeleteBackupDestination(d.ID) }, func() { p.enter(u) })
+					p.change(u, func() error { return u.app.DeleteBackupDestination(d.ID) }, func() { p.enter(u) })
 				})
 			})))))
 }
