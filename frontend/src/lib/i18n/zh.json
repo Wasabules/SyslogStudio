@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(无)",
-    "dateHint": "YYYY-MM-DD HH:MM,采用列表所用的时区"
+    "dateHint": "YYYY-MM-DD HH:MM,采用列表所用的时区",
+    "today": "今天",
+    "clearDate": "清除",
+    "wrongFigure": "{field}:需要填写 1 到 65535 之间的数字才能启动"
   }
 }

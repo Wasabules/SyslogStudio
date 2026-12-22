@@ -71,9 +71,6 @@ func TestATableOfALogFollowsOrStays(t *testing.T) {
 	draw := h.log(&tb, l)
 	h.frame(draw)
 	h.frame(draw)
-	if y := tb.list.Position; y.First != 0 || tb.list.ScrollToEnd {
-		t.Errorf("five rows are not drawn from the top: %+v", y)
-	}
 	next := func(from, to int) {
 		l.rows = logOf(from, to).rows
 		l.version++
@@ -108,6 +105,30 @@ func TestATableOfALogFollowsOrStays(t *testing.T) {
 	h.frame(draw)
 	if got := tb.lastOnScreen(l); got != "1899" {
 		t.Errorf("back to the end: %s", got)
+	}
+}
+
+// Fewer rows than fill the table are at its top, in the very frame a row
+// comes: drawn once at the bottom, they jump with every message.
+func TestAFollowedLogThatDoesNotFillTheTableStaysAtItsTop(t *testing.T) {
+	h := newHarness(300)
+	var tb Table
+	tb.Follow(true)
+	l := logOf(0, 0)
+	draw := h.log(&tb, l)
+	h.frame(draw)
+	for n := 1; n <= 8; n++ {
+		l.rows = logOf(0, n).rows
+		l.version++
+		h.frame(draw)
+		// Just under the headers.
+		h.click(image.Pt(150, 40))
+		evs := tb.Update(h.gtx)
+		if len(evs) != 1 || evs[0].Row != 0 {
+			t.Fatalf("with %d rows, a press at the top reads %+v", n, evs)
+		}
+		// A row pressed holds the list; it is to follow the next.
+		tb.ToEnd()
 	}
 }
 

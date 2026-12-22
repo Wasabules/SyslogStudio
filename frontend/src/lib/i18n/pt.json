@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(nenhum)",
-    "dateHint": "AAAA-MM-DD HH:MM, no fuso horário da lista"
+    "dateHint": "AAAA-MM-DD HH:MM, no fuso horário da lista",
+    "today": "Hoje",
+    "clearDate": "Limpar",
+    "wrongFigure": "{field}: é necessário um número de 1 a 65535 para iniciar"
   }
 }

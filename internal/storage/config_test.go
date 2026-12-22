@@ -173,3 +173,16 @@ func TestConfigStore_ListenOnStart(t *testing.T) {
 		t.Fatal("turned back on, then read as off")
 	}
 }
+
+// What a version from before the limit wrote has none, which is the default
+// and not a limit of 0.
+func TestConfigStore_AConfigWithoutTheConnectionLimitHasTheDefault(t *testing.T) {
+	dir := t.TempDir()
+	old := `{"server":{"udpEnabled":true,"udpPort":514,"tcpPort":514,"tlsPort":6514,"maxBuffer":10000}}`
+	if err := os.WriteFile(filepath.Join(dir, configFileName), []byte(old), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := NewConfigStoreAt(dir).Load(); got.MaxConnsPerIP != models.DefaultMaxConnsPerIP || got.UDPPort != 514 {
+		t.Errorf("read as %+v", got)
+	}
+}

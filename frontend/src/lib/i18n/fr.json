@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(aucun)",
-    "dateHint": "AAAA-MM-JJ HH:MM, dans le fuseau horaire de la liste"
+    "dateHint": "AAAA-MM-JJ HH:MM, dans le fuseau horaire de la liste",
+    "today": "Aujourd'hui",
+    "clearDate": "Effacer",
+    "wrongFigure": "{field} : il faut un nombre de 1 à 65535 pour démarrer"
   }
 }

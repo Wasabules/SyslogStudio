@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(なし)",
-    "dateHint": "YYYY-MM-DD HH:MM(一覧のタイムゾーン)"
+    "dateHint": "YYYY-MM-DD HH:MM(一覧のタイムゾーン)",
+    "today": "今日",
+    "clearDate": "クリア",
+    "wrongFigure": "{field}:開始するには 1~65535 の数値が必要です"
   }
 }

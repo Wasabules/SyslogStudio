@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget"
 
 	"SyslogStudio/internal/models"
+	"SyslogStudio/internal/native/i18n"
 	"SyslogStudio/internal/native/kit"
 	"SyslogStudio/internal/search"
 )
@@ -33,6 +34,8 @@ type filterBar struct {
 	from, to widget.Editor
 	fromTip  kit.Tip
 	toTip    kit.Tip
+	fromDay  kit.Calendar
+	toDay    kit.Calendar
 	query    widget.Editor
 	mode     string
 	modeBtn  widget.Clickable
@@ -112,6 +115,38 @@ func readWall(s string, zone *time.Location, to bool) (time.Time, bool) {
 	return time.Time{}, false
 }
 
+// shownDate is the minute a date box names, as a clock on the wall says it:
+// what its calendar shows. For the end of what is typed, the last minute in it.
+func shownDate(s string, to bool) time.Time {
+	t, _ := readWall(s, time.UTC, to)
+	if to && !t.IsZero() {
+		t = t.Add(-time.Second)
+	}
+	return t.Truncate(time.Minute)
+}
+
+// date is the box of a bound, with its calendar.
+func (b *filterBar) date(u *ui, to bool) kit.CalendarStyle {
+	k, e, name := &b.fromDay, &b.from, "filter.dateFrom"
+	if to {
+		k, e, name = &b.toDay, &b.to, "filter.dateTo"
+	}
+	_, ok := readWall(e.Text(), u.zone, to)
+	s := u.th.Calendar(k, u.th.Field(e, u.tr.T(name)).Wrong(!ok).Wide(148))
+	s.Value, s.Now = shownDate(e.Text(), to), time.Now().In(u.zone)
+	if to {
+		s.Hour, s.Minute = 23, 59
+	}
+	locale := u.tr.Locale()
+	s.Title = func(t time.Time) string { return i18n.Month(locale, t) }
+	s.Days, s.First = i18n.ShortWeekdays(locale), i18n.FirstWeekday(locale)
+	s.Today, s.Clear = u.tr.T("native.today"), u.tr.T("native.clearDate")
+	return s
+}
+
+// picking says whether a calendar is open.
+func (b *filterBar) picking() bool { return b.fromDay.IsOpen() || b.toDay.IsOpen() }
+
 func instant(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -162,6 +197,21 @@ func (b *filterBar) put(p *logsPage, f models.FilterCriteria) {
 
 func (b *filterBar) update(gtx C, p *logsPage) {
 	now := false
+	for _, to := range []bool{false, true} {
+		t, chosen := b.date(p.u, to).Update(gtx)
+		if !chosen {
+			continue
+		}
+		e := &b.from
+		if to {
+			e = &b.to
+		}
+		e.SetText("")
+		if !t.IsZero() {
+			e.SetText(t.Format(wall))
+		}
+		now = true
+	}
 	for _, e := range b.editors() {
 		for {
 			ev, ok := e.Update(gtx)
@@ -172,6 +222,8 @@ func (b *filterBar) update(gtx C, p *logsPage) {
 			case widget.ChangeEvent:
 				b.typedAt = gtx.Now
 			case widget.SubmitEvent:
+				b.fromDay.Close()
+				b.toDay.Close()
 				now = true
 			}
 		}
@@ -226,8 +278,6 @@ func (b *filterBar) layout(gtx C, p *logsPage) D {
 	if n := len(p.filter.Severities); n > 0 {
 		severity = u.tr.T("filter.severityCount", "count", n)
 	}
-	_, fromOK := readWall(b.from.Text(), u.zone, false)
-	_, toOK := readWall(b.to.Text(), u.zone, true)
 	var problem *search.Error
 	if strings.TrimSpace(p.filter.Search) != "" {
 		plan := search.Compile(p.filter.Search, p.filter.SearchMode)
@@ -239,14 +289,21 @@ func (b *filterBar) layout(gtx C, p *logsPage) D {
 		search.ModeRegex: {"filter.regexPlaceholder", ".*", "filter.modeRegex"},
 	}[b.mode]
 	dates := u.tr.T("native.dateHint")
+	date := func(tip *kit.Tip, to bool) layout.Widget {
+		box := b.date(u, to)
+		if b.picking() {
+			return box.Layout // The tip would be over the calendar.
+		}
+		return u.tipped(tip, box.Field.Placeholder+": "+dates, box.Layout)
+	}
 
 	row := []layout.Widget{
 		th.Button(&b.sevClick, kit.Tertiary, severity).WithIcon("chevron-down").Smaller().On(len(p.filter.Severities) > 0).Layout,
 		u.tipped(&b.ipTip, u.tr.T("filter.sourceIPHint"), th.Field(&b.ip, u.tr.T("filter.sourceIP")).Code().Wide(112).Layout),
 		th.Field(&b.host, u.tr.T("filter.hostname")).Wide(105).Layout,
 		th.Field(&b.app, u.tr.T("filter.appName")).Wide(105).Layout,
-		u.tipped(&b.fromTip, u.tr.T("filter.dateFrom")+": "+dates, th.Field(&b.from, u.tr.T("filter.dateFrom")).Wrong(!fromOK).Wide(128).Layout),
-		u.tipped(&b.toTip, u.tr.T("filter.dateTo")+": "+dates, th.Field(&b.to, u.tr.T("filter.dateTo")).Wrong(!toOK).Wide(128).Layout),
+		date(&b.fromTip, false),
+		date(&b.toTip, true),
 		func(gtx C) D {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(th.Field(&b.query, u.tr.T(hint[0])).WithIcon("search").Wrong(problem != nil).Wide(190).Layout),

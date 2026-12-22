@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(ninguno)",
-    "dateHint": "AAAA-MM-DD HH:MM, en la zona horaria de la lista"
+    "dateHint": "AAAA-MM-DD HH:MM, en la zona horaria de la lista",
+    "today": "Hoy",
+    "clearDate": "Borrar",
+    "wrongFigure": "{field}: se necesita un número del 1 al 65535 para iniciar"
   }
 }

@@ -72,7 +72,12 @@ func (u *ui) setStatus(st models.ServerStatus) {
 		sc.udp.set(c.UDPEnabled, c.UDPPort)
 		sc.tcp.set(c.TCPEnabled, c.TCPPort)
 		sc.tls.set(c.TLSEnabled, c.TLSPort)
-		sc.conns.SetText(strconv.Itoa(c.MaxConnsPerIP))
+		// The server takes 0 for the default: what it does is what is shown.
+		conns := c.MaxConnsPerIP
+		if conns <= 0 {
+			conns = models.DefaultMaxConnsPerIP
+		}
+		sc.conns.SetText(strconv.Itoa(conns))
 		sc.sources.SetText(strings.Join(c.AllowedSources, ", "))
 	}
 	u.offerAddresses(changed)
@@ -125,26 +130,26 @@ func number(e *widget.Editor) (int, bool) {
 
 // config is the settings as the controls show them, over the ones the
 // application has: the certificates are not chosen here, and must survive.
-// ok is false while a figure that counts is not a valid one.
-func (u *ui) config() (c models.ServerConfig, ok bool) {
+// wrong names the first field whose figure counts and is not a valid one, ""
+// when there is none.
+func (u *ui) config() (c models.ServerConfig, wrong string) {
 	sc := &u.server
-	c, ok = u.s.status.Config, true
-	take := func(l *listenerControl, on *bool, port *int) {
-		*on = l.on.Value
-		if n, good := number(&l.port); good {
-			*port = n
-		} else if l.on.Value {
-			ok = false
+	c = u.s.status.Config
+	figure := func(e *widget.Editor, name string, counts bool, to *int) {
+		if n, good := number(e); good {
+			*to = n
+		} else if counts && wrong == "" {
+			wrong = name
 		}
 	}
-	take(&sc.udp, &c.UDPEnabled, &c.UDPPort)
-	take(&sc.tcp, &c.TCPEnabled, &c.TCPPort)
-	take(&sc.tls, &c.TLSEnabled, &c.TLSPort)
-	if n, good := number(&sc.conns); good {
-		c.MaxConnsPerIP = n
-	} else {
-		ok = false
+	take := func(l *listenerControl, name string, on *bool, port *int) {
+		*on = l.on.Value
+		figure(&l.port, name, l.on.Value, port)
 	}
+	take(&sc.udp, "UDP", &c.UDPEnabled, &c.UDPPort)
+	take(&sc.tcp, "TCP", &c.TCPEnabled, &c.TCPPort)
+	take(&sc.tls, "TLS", &c.TLSEnabled, &c.TLSPort)
+	figure(&sc.conns, u.tr.T("server.maxConnsPerIP"), true, &c.MaxConnsPerIP)
 	c.BindAddress = sc.binds[sc.bind.Selected]
 	c.AllowedSources = nil
 	for _, s := range strings.Split(sc.sources.Text(), ",") {
@@ -152,7 +157,7 @@ func (u *ui) config() (c models.ServerConfig, ok bool) {
 			c.AllowedSources = append(c.AllowedSources, s)
 		}
 	}
-	return c, ok
+	return c, wrong
 }
 
 func (u *ui) updateServer(gtx C) {
@@ -165,9 +170,12 @@ func (u *ui) updateServer(gtx C) {
 		return
 	}
 	running := u.s.status.Running
-	c, ok := u.config()
-	if !running && !ok {
-		return // The field at fault is drawn as such.
+	c, wrong := u.config()
+	if !running && wrong != "" {
+		// Said in words too: a red border alone passes for a button that does
+		// nothing.
+		sc.err = u.tr.T("native.wrongFigure", "field", wrong)
+		return
 	}
 	sc.asking, sc.err = true, ""
 	u.saves.add(func() {

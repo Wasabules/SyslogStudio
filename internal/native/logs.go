@@ -531,6 +531,9 @@ func (p *logsPage) tableEvent(gtx C, e kit.TableEvent) {
 // keys reads what works wherever the focus is in the page, and follows the
 // row the arrows moved to when the detail is open.
 func (p *logsPage) keys(gtx C) {
+	if p.bar.picking() {
+		return
+	}
 	if p.menus.menu.IsOpen() || p.bar.naming || p.u.onTop() != nil {
 		return // Theirs until they are closed.
 	}

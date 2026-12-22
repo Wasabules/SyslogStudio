@@ -1076,6 +1076,9 @@
   },
   "native": {
     "noValue": "(none)",
-    "dateHint": "YYYY-MM-DD HH:MM, in the time zone the list is shown in"
+    "dateHint": "YYYY-MM-DD HH:MM, in the time zone the list is shown in",
+    "today": "Today",
+    "clearDate": "Clear",
+    "wrongFigure": "{field}: a number from 1 to 65535 is needed to start"
   }
 }
