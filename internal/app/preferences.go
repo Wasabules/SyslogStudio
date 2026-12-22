@@ -6,9 +6,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"SyslogStudio/internal/vault"
+	"SyslogStudio/internal/windowpref"
 )
 
 // How a person likes the interface — theme, language, time zone, columns, saved
@@ -43,6 +45,28 @@ var preferenceKeys = []string{
 	"notifications",
 }
 
+// PreferenceKeys are the preferences there are.
+func PreferenceKeys() []string { return slices.Clone(preferenceKeys) }
+
+// TakePreferences keeps in dir what the classic window held before Go did
+// (internal/webview/handover.go), but for what Go has already, which is newer.
+// The choice of window is settled last: that is what says all was taken.
+func TakePreferences(dir string, held map[string]string) error {
+	for _, key := range preferenceKeys {
+		value, ok := held[key]
+		if !ok || len(value) > maxPreferenceBytes {
+			continue
+		}
+		if _, err := os.Stat(preferencePath(dir, key)); err == nil {
+			continue
+		}
+		if err := writePreference(dir, key, value); err != nil {
+			return err
+		}
+	}
+	return windowpref.Settle(dir)
+}
+
 // maxPreferenceBytes bounds one preference. The largest is the saved filters:
 // fifty of them, a few hundred bytes each.
 const maxPreferenceBytes = 1 << 20
@@ -60,8 +84,19 @@ func isPreference(key string) bool {
 	return false
 }
 
-func (a *App) preferencePath(key string) string {
-	return filepath.Join(a.prefs.Dir(), "interface", key+".pref")
+func preferencePath(dir, key string) string {
+	return filepath.Join(dir, "interface", key+".pref")
+}
+
+func writePreference(dir, key, value string) error {
+	path := preferencePath(dir, key)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return vault.WriteAtomically(path, func(w io.Writer) error {
+		_, err := io.WriteString(w, value)
+		return err
+	})
 }
 
 // GetPreferences returns every preference kept, by key, as the renderer wrote
@@ -74,7 +109,7 @@ func (a *App) GetPreferences() (map[string]string, error) {
 	defer a.prefFiles.mu.Unlock()
 	out := map[string]string{}
 	for _, key := range preferenceKeys {
-		value, err := readPreference(a.preferencePath(key))
+		value, err := readPreference(preferencePath(a.prefs.Dir(), key))
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
@@ -99,14 +134,7 @@ func (a *App) SavePreference(key, value string) error {
 	}
 	a.prefFiles.mu.Lock()
 	defer a.prefFiles.mu.Unlock()
-	path := a.preferencePath(key)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return vault.WriteAtomically(path, func(w io.Writer) error {
-		_, err := io.WriteString(w, value)
-		return err
-	})
+	return writePreference(a.prefs.Dir(), key, value)
 }
 
 // readPreference reads one file, refusing one larger than SavePreference would

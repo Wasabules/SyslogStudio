@@ -52,6 +52,7 @@ GetDefaultConfig() models.ServerConfig
 GetHistoryCopy() models.HistoryCopy
 GetHistoryReread() models.HistoryReread
 GetImportFormat() models.ImportFormat
+GetInterface() app.InterfaceChoice
 GetListenOnStart() bool
 GetLocalIPs() []string
 GetMessages(models.FilterCriteria) []models.SyslogMessage
@@ -105,6 +106,7 @@ RemoveRecoveryKey() error
 ReorderSourceRules([]string) error
 RereadHistory(models.RereadOptions) error
 ResetEncryptionPassword(string) error
+RestartInterface() error
 RestoreBackup(models.BackupRef, string, []uint8) error
 RestoreBackupFile(models.BackupRef, string, string) error
 RevealWindow()
@@ -129,6 +131,8 @@ SelectSSHKeyFile() (string, error)
 SetAutoStartListeners(bool)
 SetBackupConfig(models.BackupConfig) error
 SetCloseAction(string)
+SetInterface(string) error
+SetInterfaceWelcomed() error
 SetLaunchAtLogin(bool) error
 SetListenOnStart(bool)
 SetRecoveryKey([]uint8) (models.RecoveryKeyInfo, error)

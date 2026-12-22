@@ -35,11 +35,14 @@ what it found and part of what it built. Each step is a pull request, ticked her
   left to SQLite. The search is `internal/search`'s, called directly. Tried by a person under a sustained flow and on a
   large database before going on. Left to step 5, with the pages they open: a message's "create an alert" and "how
   this device is read", and the import.
-- [ ] **5. The other pages**, in five pull requests: statistics and alerts; routing and the simulator; settings,
+- [x] **5. The other pages**, in five pull requests: statistics and alerts; routing and the simulator; settings,
   sources and retention; TLS, encryption and unlocking; backups, import, the service and updates.
-- [ ] **6. The window and the system**: tray, hidden start, closing, single instance, notifications. Gio cannot hide
-  a window: it is closed and opened again over the same application.
-- [ ] **7. The native window by default**, the webview a choice in the settings, with a way to report a problem.
+- [x] **6. The window and the system**: tray, hidden start, closing, single instance, notifications. Gio cannot hide
+  a window: it is closed and opened again over the same application. One window per data directory, of either kind
+  (`internal/app/instance.go`).
+- [ ] **7. The native window by default**, the webview a choice in the settings, with a way to report a problem
+  (`internal/windowpref`). The first start after an update from 1.11 has a webview nobody sees hand over the
+  preferences only it can read (`internal/webview/handover.go`). *Written, waiting to be merged; released only once it was tried on the three systems.*
 - [ ] **8. The webview removed**, once what was reported is fixed. The site's demo in WebAssembly, its captures from
   the native renderer.
 

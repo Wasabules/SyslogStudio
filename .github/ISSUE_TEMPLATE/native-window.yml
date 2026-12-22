@@ -1,0 +1,59 @@
+name: A problem with the new interface
+description: Something the new window does wrong, or does not do, that the classic one did.
+title: "[New interface] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. SyslogStudio now draws its window itself; the classic window, drawn in a web
+        view, is still there (Settings › General › Interface) until what you report is fixed.
+
+        Please leave out addresses, host names, user names and anything else of your network: a screenshot taken in
+        anonymous mode masks most of them.
+  - type: input
+    id: version
+    attributes:
+      label: SyslogStudio version
+      description: Filled in when you came from the application; otherwise Settings › About shows it.
+      placeholder: v1.12.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: System
+      description: Filled in when you came from the application. Add the distribution and desktop on Linux.
+      placeholder: linux/amd64, Ubuntu 24.04, GNOME, Wayland
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Logs, live or history
+        - Statistics
+        - Alerts
+        - Routing
+        - Simulator
+        - Settings
+        - Backups, import or the service
+        - The window itself (drawing, fonts, keyboard, mouse, scaling, tray)
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the new window did instead. What the classic window does, if you tried it.
+    validations:
+      required: true
+  - type: dropdown
+    id: switched
+    attributes:
+      label: Did it make you go back to the classic interface?
+      options:
+        - "No"
+        - "Yes"

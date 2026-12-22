@@ -92,6 +92,12 @@ func (cs *ConfigStore) loadAll() models.AppConfig {
 	if cfg.Server.MaxBuffer == 0 {
 		cfg.Server.MaxBuffer = defaults.MaxBuffer
 	}
+	// Absent from what versions before the limit wrote. The server reads 0 as
+	// the default, but the window would show a limit of none, which is not one
+	// that can be typed.
+	if cfg.Server.MaxConnsPerIP <= 0 {
+		cfg.Server.MaxConnsPerIP = defaults.MaxConnsPerIP
+	}
 
 	// Apply storage defaults if all zero
 	if !cfg.Storage.Enabled && cfg.Storage.RetentionDays == 0 && cfg.Storage.MaxMessages == 0 {

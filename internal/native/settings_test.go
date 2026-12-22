@@ -125,6 +125,9 @@ func TestTheGeneralSettingsApplyAtOnce(t *testing.T) {
 		t.Errorf("the zone is %s, %s", w.u.zoneName, w.u.zone)
 	}
 	w.until("the zone is kept", func() bool { return a.pref("timezone") == `{"mode":"manual","zone":"America/New_York"}` })
+	w.u.settings.lists[tabGeneral].ScrollTo(100)
+	w.frame()
+	w.frame()
 	w.click("Check for updates")
 	w.until("why it could not look", func() bool { return w.shows("Update check failed: no network") })
 	w.click("System notifications for alerts")

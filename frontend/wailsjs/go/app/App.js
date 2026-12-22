@@ -218,6 +218,10 @@ export function GetImportFormat() {
   return window['go']['app']['App']['GetImportFormat']();
 }
 
+export function GetInterface() {
+  return window['go']['app']['App']['GetInterface']();
+}
+
 export function GetListenOnStart() {
   return window['go']['app']['App']['GetListenOnStart']();
 }
@@ -430,6 +434,10 @@ export function ResetEncryptionPassword(arg1) {
   return window['go']['app']['App']['ResetEncryptionPassword'](arg1);
 }
 
+export function RestartInterface() {
+  return window['go']['app']['App']['RestartInterface']();
+}
+
 export function RestoreBackup(arg1, arg2, arg3) {
   return window['go']['app']['App']['RestoreBackup'](arg1, arg2, arg3);
 }
@@ -524,6 +532,14 @@ export function SetBackupConfig(arg1) {
 
 export function SetCloseAction(arg1) {
   return window['go']['app']['App']['SetCloseAction'](arg1);
+}
+
+export function SetInterface(arg1) {
+  return window['go']['app']['App']['SetInterface'](arg1);
+}
+
+export function SetInterfaceWelcomed() {
+  return window['go']['app']['App']['SetInterfaceWelcomed']();
 }
 
 export function SetLaunchAtLogin(arg1) {

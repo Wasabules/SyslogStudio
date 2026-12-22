@@ -68,10 +68,12 @@ type fakeApp struct {
 	sec          secrets
 	keep         keeping
 	last         ending
+	window       app.InterfaceChoice
+	restarted    int
 }
 
 func newFakeApp() *fakeApp {
-	return &fakeApp{prefs: map[string]string{}, status: models.ServerStatus{Config: models.ServerConfig{
+	return &fakeApp{prefs: map[string]string{}, window: app.InterfaceChoice{Window: "native", Running: "native", Webview: true, Welcomed: true, Report: "https://example.com/report"}, status: models.ServerStatus{Config: models.ServerConfig{
 		UDPEnabled: true, UDPPort: 514, TCPPort: 1514, TLSPort: 6514, MaxConnsPerIP: 128,
 		CertFile: "/etc/cert.pem", AllowedSources: []string{"10.0.0.0/8"},
 	}}}
@@ -359,6 +361,9 @@ func TestAPortThatIsNotOneStartsNothing(t *testing.T) {
 		if w.u.server.asking || len(a.started) != 0 {
 			t.Fatalf("started on the port %q", port)
 		}
+		if !w.shows("UDP: a number from 1 to 65535") {
+			t.Fatalf("with the port %q, the button does nothing and does not say why", port)
+		}
 	}
 	// Of a protocol that is off, it does not matter.
 	w.u.server.udp.port.SetText("514")
@@ -367,6 +372,19 @@ func TestAPortThatIsNotOneStartsNothing(t *testing.T) {
 	w.until("the server runs", func() bool { return w.shows("UDP:514") })
 	if a.started[0].TCPPort != 1514 {
 		t.Errorf("the port of a protocol that is off became %d", a.started[0].TCPPort)
+	}
+}
+
+// A service of a version before the limit says 0, which is its default: the
+// server starts all the same.
+func TestAConfigWithNoConnectionLimitStarts(t *testing.T) {
+	a := newFakeApp()
+	a.status.Config.MaxConnsPerIP = 0
+	w := open(t, a, "en", nil)
+	w.click("Start")
+	w.until("the server runs", func() bool { return w.shows("UDP:514") })
+	if got := a.started[0].MaxConnsPerIP; got != models.DefaultMaxConnsPerIP {
+		t.Errorf("started with a limit of %d", got)
 	}
 }
 
@@ -556,6 +574,12 @@ func TestDraw(t *testing.T) {
 			b.put(&w.u.logs, models.FilterCriteria{Search: "(", SearchMode: search.ModeRegex})
 			b.naming = true
 		}},
+		{"calendar", "fr", image.Pt(1280, 800), nil, running, func(w *window) {
+			w.u.logs.bar.to.SetText("2026-12-24 18:30")
+			w.frame()
+			w.openDate(true)
+		}},
+		{"calendar-narrow", "ja", image.Pt(900, 600), map[string]string{"theme": "light"}, running, func(w *window) { w.openDate(true) }},
 		{"pt", "pt", image.Pt(1280, 800), nil, running, nil},
 		{"ja", "ja", image.Pt(1280, 800), nil, func(a *fakeApp) { a.locked = true }, nil},
 	} {

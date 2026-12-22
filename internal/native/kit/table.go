@@ -1033,11 +1033,10 @@ func (s TableStyle) Layout(gtx C) D {
 			// beside, it took its width from the lines and not from the
 			// headers, and the last column was cut by it.
 			//
-			// A list that follows is drawn from the bottom up: until there
-			// are more rows than room, it is not to.
-			t.list.ScrollToEnd = t.follow && !t.held && (t.list.Position.Count < n || t.list.Position.Length > gtx.Constraints.Max.Y)
+			t.list.ScrollToEnd = t.follow && !t.held
 			body := material.List(s.th.mat, &t.list)
 			body.AnchorStrategy = material.Overlay
+			m := op.Record(gtx.Ops)
 			dims := body.Layout(gtx, n, func(gtx C, i int) D {
 				if t.Transposed {
 					col := t.order[i+1]
@@ -1045,6 +1044,19 @@ func (s TableStyle) Layout(gtx C) D {
 				}
 				return s.line(gtx, laidRow{key: t.keyOf(t.view[i]), i: i})
 			})
+			rows := m.Stop()
+			// Gio puts the rows of a list that follows at the bottom while
+			// there are fewer than fill it. They belong at the top, and only
+			// laying them out says how much room they leave: guessed from the
+			// frame before, a row more had them at the bottom for one frame,
+			// so that a log just emptied jumped with every message.
+			up := 0
+			if pos := t.list.Position; t.list.ScrollToEnd && pos.First == 0 && pos.OffsetLast > 0 {
+				up = pos.OffsetLast
+			}
+			defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
+			defer op.Offset(image.Pt(0, -up)).Push(gtx.Ops).Pop()
+			rows.Add(gtx.Ops)
 			t.page = t.list.Position.Count
 			if away := t.list.Position.BeforeEnd; away != t.before {
 				t.held, t.before = t.held && away, away

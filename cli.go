@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -19,14 +20,15 @@ import (
 	"SyslogStudio/internal/storage"
 	"SyslogStudio/internal/sysvc"
 	"SyslogStudio/internal/updater"
+	"SyslogStudio/internal/windowpref"
 )
 
 // The executable is three programs, chosen by how it is started:
 //
 //	SyslogStudio                       the desktop application
 //	SyslogStudio --background          the same, starting hidden in the tray
-//	SyslogStudio ui                    the same, in the native window under
-//	                                   construction (design/native-ui.md)
+//	SyslogStudio ui | classic          the same, in the window it names rather
+//	                                   than the one chosen in the settings
 //	SyslogStudio --headless            the engine alone, in the foreground
 //	SyslogStudio service <command>     the system service, and managing it
 //
@@ -38,9 +40,10 @@ const usageText = `SyslogStudio %s
 Usage:
   SyslogStudio                       open the application
   SyslogStudio --background          open it hidden in the system tray
-  SyslogStudio ui                    open it in the new window, drawn without
-                                     a webview, which is still being built:
-                                     most pages are not there yet
+  SyslogStudio ui                    open it in the window SyslogStudio draws
+                                     itself, whatever the settings choose
+  SyslogStudio classic               open it in the classic window, drawn in
+                                     a web view
   SyslogStudio --headless [--data-dir DIR]
                                      receive with no window, in the foreground,
                                      until interrupted (for systemd, launchd,
@@ -112,10 +115,45 @@ func afterUpdatePID(args []string) (int, bool) {
 	return 0, false
 }
 
-// wantsNativeWindow says whether the window drawn without a webview was asked
-// for.
-func wantsNativeWindow(args []string) bool {
-	return len(args) > 0 && args[0] == "ui"
+// windowToOpen is the window this start opens: the one the command line names,
+// else the one chosen in the settings.
+//
+// A screen reader puts the classic window in its place, since nothing reads the
+// one SyslogStudio draws itself.
+func windowToOpen(args []string, dir string, hasWebview, webviewOnly bool, reader func() bool) windowpref.Window {
+	switch {
+	case !hasWebview:
+		return windowpref.Native
+	case webviewOnly:
+		return windowpref.WebView
+	}
+	if len(args) > 0 {
+		switch args[0] {
+		case "ui":
+			return windowpref.Native
+		case "classic":
+			return windowpref.WebView
+		}
+	}
+	switch {
+	case windowpref.Load(dir).Window == windowpref.WebView:
+		return windowpref.WebView
+	case reader():
+		slog.Info("a screen reader is running: opening the classic window, which it reads")
+		return windowpref.WebView
+	}
+	return windowpref.Native
+}
+
+// inUse says whether another process has the data directory's database: this
+// one is then to show that process's window, or to say what is wrong, and has
+// nothing to settle in its place.
+func inUse(dir string) bool {
+	release, err := storage.LockDir(dir)
+	if err == nil {
+		release()
+	}
+	return errors.Is(err, storage.ErrDirInUse)
 }
 
 // hasArg reports whether a flag was given, for the ones the desktop
