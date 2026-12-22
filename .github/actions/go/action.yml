@@ -1,0 +1,53 @@
+name: Go
+description: >
+  Go at the version of go.mod, with the caches of what it compiled. For checks
+  only: a release restores nothing from a cache (see build.yml).
+
+# setup-go has a cache of its own, which did two things badly here. Every pull
+# request saved a copy of it, half a gigabyte a system, and together they went
+# past what GitHub keeps for a repository, which then drops the ones main left
+# for everybody. And all the jobs of a system shared one key, so the first to
+# end, the linter, saved a cache that has none of what the tests compile.
+#
+# Here only main saves, once per go.sum, and each purpose has its own. A pull
+# request that changes go.sum starts from main's: most of it is still right.
+
+inputs:
+  purpose:
+    description: What the jobs that share this cache compile, such as test or lint.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        # From go.mod, so the toolchain has exactly one source of truth.
+        go-version-file: go.mod
+        cache: false
+    - id: go
+      shell: bash
+      env:
+        PURPOSE: ${{ inputs.purpose }}
+      run: |
+        {
+          echo "build=$(go env GOCACHE)"
+          echo "modules=$(go env GOMODCACHE)"
+          echo "key=go-$PURPOSE-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-"
+        } >> "$GITHUB_OUTPUT"
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.go.outputs.build }}
+          ${{ steps.go.outputs.modules }}
+        key: ${{ steps.go.outputs.key }}${{ hashFiles('go.sum') }}
+        restore-keys: ${{ steps.go.outputs.key }}
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.go.outputs.build }}
+          ${{ steps.go.outputs.modules }}
+        key: ${{ steps.go.outputs.key }}${{ hashFiles('go.sum') }}
+        restore-keys: ${{ steps.go.outputs.key }}

@@ -28,6 +28,10 @@ on:
         description: all, windows, macos or linux
         type: string
         default: all
+      mac:
+        description: universal, or arm64 for Apple Silicon alone, which compiles half as much
+        type: string
+        default: universal
 
 # These jobs run third-party code (npm packages, Go modules, the Wails CLI) and
 # only need to read the repository.
@@ -111,10 +115,12 @@ jobs:
             SyslogStudio-windows-amd64.zip
 
   macos:
-    name: macOS (universal)
+    name: macOS (${{ inputs.mac || 'universal' }})
     if: inputs.systems == 'all' || inputs.systems == 'macos'
     runs-on: macos-latest
     timeout-minutes: 30
+    env:
+      MAC: ${{ inputs.mac || 'universal' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,15 +133,15 @@ jobs:
       - name: Build
         env:
           APP_VERSION: ${{ steps.tools.outputs.app }}
-        run: wails build -platform darwin/universal -ldflags "-X SyslogStudio/internal/updater.AppVersion=$APP_VERSION"
+        run: wails build -platform "darwin/$MAC" -ldflags "-X SyslogStudio/internal/updater.AppVersion=$APP_VERSION"
       - name: Package assets
         run: |
-          (cd build/bin && zip -r "../../SyslogStudio-macos-universal.zip" SyslogStudio.app)
+          (cd build/bin && zip -r "../../SyslogStudio-macos-$MAC.zip" SyslogStudio.app)
           mkdir -p dmg-staging
           cp -r build/bin/SyslogStudio.app dmg-staging/
           ln -s /Applications dmg-staging/Applications
           hdiutil create -volname "SyslogStudio" -srcfolder dmg-staging -ov -format UDZO \
-            "SyslogStudio-macos-universal.dmg"
+            "SyslogStudio-macos-$MAC.dmg"
       - name: It starts
         # The binary loads what it links and says its own version: a build that
         # does neither is caught here rather than on somebody's computer.
@@ -153,12 +159,12 @@ jobs:
           { echo '```'; shasum -a 256 SyslogStudio-macos-*; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-universal
+          name: macos-${{ env.MAC }}
           if-no-files-found: error
           retention-days: ${{ inputs.version && 30 || 14 }}
           path: |
-            SyslogStudio-macos-universal.zip
-            SyslogStudio-macos-universal.dmg
+            SyslogStudio-macos-${{ env.MAC }}.zip
+            SyslogStudio-macos-${{ env.MAC }}.dmg
 
   linux:
     name: Linux (amd64)

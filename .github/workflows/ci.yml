@@ -26,6 +26,10 @@ jobs:
   build:
     name: Build
     uses: ./.github/workflows/build.yml
+    with:
+      # A pull request's Mac build is for Apple Silicon alone. main, and every
+      # release, compile for Intel too.
+      mac: ${{ github.event_name == 'pull_request' && 'arm64' || 'universal' }}
 
   # Beside the build rather than after it: neither needs the other.
   test:
@@ -45,10 +49,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/go
         with:
-          # From go.mod, so the toolchain has exactly one source of truth.
-          go-version-file: go.mod
+          purpose: test
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -93,9 +96,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
+          purpose: lint
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
