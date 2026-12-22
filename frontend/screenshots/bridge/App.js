@@ -8,8 +8,8 @@
  *     stylesheet, the same translations. A demo drawn separately drifts from
  *     the product the first time anything changes, and is then worse than no
  *     demo at all.
- *   - The screenshots on the site come from this same bundle, so they cannot
- *     show an interface the product does not actually produce.
+ *   - The screenshots on the site are drawn by the native window from these
+ *     same fixtures (tools/screenshots.mjs), so the two tell one story.
  *
  * Two call paths have to be served. Most bindings are imported from
  * `wailsjs/go/app/App` and resolved to this module by the Vite plugin; the

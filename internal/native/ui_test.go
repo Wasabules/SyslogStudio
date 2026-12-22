@@ -192,6 +192,7 @@ type window struct {
 	ops   op.Ops
 	size  image.Point
 	wakes chan struct{}
+	scale float32
 }
 
 func open(t testing.TB, src source, locale string, prefs map[string]string) *window {
@@ -200,7 +201,7 @@ func open(t testing.TB, src source, locale string, prefs map[string]string) *win
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &window{t: t, size: image.Pt(1280, 800), wakes: make(chan struct{}, 1)}
+	w := &window{t: t, size: image.Pt(1280, 800), scale: 1, wakes: make(chan struct{}, 1)}
 	w.u = newUI(src, tr, prefs, "v0.0.0", func() {
 		select {
 		case w.wakes <- struct{}{}:
@@ -216,7 +217,7 @@ func open(t testing.TB, src source, locale string, prefs map[string]string) *win
 func (w *window) gtx() layout.Context {
 	return layout.Context{
 		Ops: &w.ops, Source: w.r.Source(), Now: time.Now(),
-		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
+		Metric:      unit.Metric{PxPerDp: w.scale, PxPerSp: w.scale},
 		Constraints: layout.Exact(w.size),
 	}
 }

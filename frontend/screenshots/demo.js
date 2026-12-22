@@ -1,9 +1,8 @@
 /**
  * The browser demo's opening state.
  *
- * The same build as the screenshots — the real Svelte application with the
- * Wails bridge replaced by fixtures — but a person is going to use this one, so
- * three things differ from the screenshot director.
+ * The real Svelte application with the Wails bridge replaced by fixtures, for a
+ * person to use, which decides three things.
  *
  * NO localStorage.clear(). The demo is served from the same ORIGIN as the
  * project site, so they share one storage area: clearing it would throw away

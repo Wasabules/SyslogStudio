@@ -338,7 +338,16 @@
         if (!list) { list = document.createElement('ul'); into.appendChild(list); }
         var li = document.createElement('li');
         inline(bullet[1], li);
-        list.appendChild(li);
+        // One level under another, which is all the notes use: an indented
+        // entry details the one above it.
+        var above = /^\s{2,}/.test(raw) && list.lastElementChild;
+        if (above) {
+          var under = above.querySelector('ul');
+          if (!under) { under = document.createElement('ul'); above.appendChild(under); }
+          under.appendChild(li);
+        } else {
+          list.appendChild(li);
+        }
         return;
       }
 

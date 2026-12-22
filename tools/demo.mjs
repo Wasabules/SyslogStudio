@@ -3,9 +3,8 @@
  *
  *   node tools/demo.mjs
  *
- * The real application with fixtures instead of a backend — the same bundle the
- * screenshots are taken from, so it cannot show an interface the product does
- * not actually produce. See frontend/vite.demo.config.js for what differs.
+ * The classic interface itself, with fixtures instead of a backend, so it cannot
+ * show an interface the product does not actually produce. See frontend/vite.demo.config.js for what differs.
  *
  * A separate command rather than part of `wails build` on purpose: the demo is
  * part of the SITE, not of the product, and a release must not be able to fail

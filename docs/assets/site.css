@@ -304,6 +304,12 @@ kbd {
   .nav { gap: 0.9rem; font-size: 0.875rem; }
   .nav .hide-sm { display: none; }
 }
+/* A phone holds neither the name and the links on one line, nor the links and
+ * the buttons: the page was wider than its screen. */
+@media (max-width: 640px) {
+  .site-header .wrap { flex-wrap: wrap; height: auto; padding-block: 0.6rem; }
+  .nav { flex-wrap: wrap; margin-left: 0; row-gap: 0.5rem; }
+}
 
 /* --- buttons ------------------------------------------------------------ */
 
@@ -398,8 +404,10 @@ kbd {
  *
  * The hidden one is `loading="lazy"` in the markup, and a lazy image with no
  * rendering box is not fetched — so this costs one image, not two. */
-.shot-light { display: block; }
-.shot-dark  { display: none; }
+/* `.shot .shot-dark` and not `.shot-dark`: `.shot img` above is more specific
+ * than one class, and in a light theme nobody chose it showed both. */
+.shot .shot-light { display: block; }
+.shot .shot-dark  { display: none; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .shot-light { display: none; }
@@ -680,6 +688,8 @@ tbody tr:last-child td { border-bottom: 0; }
  * point: the ids existed and no reader could obtain one except through
  * DevTools, which is most of why the wrong id ("vv1.5.0") went unnoticed. It
  * stays visible on keyboard focus, so it is not a mouse-only affordance. */
+/* Notes hold whole addresses, with no space to break at. */
+.release-entry { overflow-wrap: anywhere; }
 .release-head h2 { position: relative; }
 .release-head h2 .anchor {
   /* Out of flow. At opacity 0 it still occupied its inline box and pushed the
