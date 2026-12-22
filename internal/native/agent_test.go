@@ -95,8 +95,10 @@ func TestAnAgentIsAllowedAndConnected(t *testing.T) {
 	})
 
 	w.click("Connect")
+	// Its button, and not the word: the other program is "Connected to another
+	// copy", and the list is read again once the change is said.
 	w.until("Claude Code is connected", func() bool {
-		return w.shows("Connected") && w.shows("Claude Code is connected: open a new session in it.")
+		return w.shows("Disconnect") && w.shows("Claude Code is connected: open a new session in it.")
 	})
 	w.click("Disconnect")
 	w.until("it is no more", func() bool { return w.shows("Not connected") })
