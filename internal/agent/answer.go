@@ -15,7 +15,6 @@ import (
 	"time"
 	"unicode"
 
-	"SyslogStudio/internal/anonymize"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/notify"
 	"SyslogStudio/internal/search"
@@ -59,8 +58,7 @@ type Answerer struct {
 
 	// The stand-ins given while the access is masked, the same from one
 	// question to the next so that a host keeps its name in a conversation.
-	maskMu sync.Mutex
-	masks  *anonymize.Mapping
+	masks standIns
 	// busy holds a place for each question being answered: a search reads the
 	// whole history when nothing narrows it, and an agent that asks ten at
 	// once must not take the disk from the messages arriving.
@@ -165,12 +163,7 @@ func (a *Answerer) answer(ctx context.Context, req Request) (out any, asked stri
 		defer done()
 		q := &question{ctx: ctx, src: src, version: a.Version, now: time.Now()}
 		if access.Masked {
-			a.maskMu.Lock()
-			defer a.maskMu.Unlock()
-			if a.masks == nil {
-				a.masks = anonymize.New()
-			}
-			q.masks = a.masks
+			q.masks = &a.masks
 		}
 		v, err := t(q, req.Input)
 		got <- result{v, err}
@@ -213,7 +206,7 @@ type question struct {
 	src     Source
 	version string
 	now     time.Time
-	masks   *anonymize.Mapping // nil when the real values are shown
+	masks   *standIns // nil when the real values are shown
 }
 
 // tools are what answers each.

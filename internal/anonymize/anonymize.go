@@ -254,6 +254,20 @@ func (m *Mapping) Real(s string) string {
 	})
 }
 
-// standIn finds a whole word that may be a stand-in: "host-1" is not the start
-// of "host-12", nor 192.0.2.1 of 192.0.2.10.
-var standIn = regexp.MustCompile(`[0-9A-Za-z][0-9A-Za-z.:@\-]*[0-9A-Za-z]`)
+// Known is s with the hosts and users that already have a stand-in replaced,
+// wherever they are written: on its own, "core-sw" looks like any other word.
+func (m *Mapping) Known(s string) string {
+	return standIn.ReplaceAllStringFunc(s, func(w string) string {
+		if fake, ok := m.host[w]; ok {
+			return fake
+		}
+		if fake, ok := m.user[w]; ok {
+			return fake
+		}
+		return w
+	})
+}
+
+// standIn finds a whole name: "host-1" is not the start of "host-12", nor
+// 192.0.2.1 of 192.0.2.10.
+var standIn = regexp.MustCompile(`[0-9A-Za-z][0-9A-Za-z_.:@\-]*[0-9A-Za-z]`)

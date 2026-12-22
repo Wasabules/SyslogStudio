@@ -1113,6 +1113,31 @@
       "ok": "已应答",
       "error": "失败",
       "refused": "已拒绝"
+    },
+    "assistant": {
+      "title": "助手",
+      "open": "助手 (Ctrl+I)",
+      "ask": "询问助手",
+      "explain": "请为我解释：这是什么意思，需要采取什么措施吗？",
+      "about": "位于消息旁边的提问面板。它运行安装在此计算机上、使用您自己账户登录的 Claude Code，仅使用 SyslogStudio 的工具，不使用其自带工具，并且只能读取。它遵循上方的访问设置。",
+      "needs": "未在此计算机上找到 Claude Code。安装并重新启动 SyslogStudio 后，助手便会出现。",
+      "openIt": "打开助手",
+      "fresh": "新对话",
+      "intro": "询问您的网络发生了什么。助手会搜索和统计消息，并查看设备、告警和路由。它不会更改任何内容。",
+      "runs": "它运行安装在此计算机上、使用您自己账户登录的 {name}，仅使用 SyslogStudio 的工具，不使用其自带工具。您的问题和它读取的消息会发送到其服务。对话不会保存。",
+      "ready1": "过去 24 小时有什么需要我关注？",
+      "ready2": "哪些设备发送的错误最多，原因是什么？",
+      "ready3": "哪些设备已经没有消息了？",
+      "ready4": "自昨天以来有什么变化？",
+      "placeholder": "提出问题…",
+      "thinking": "思考中…",
+      "starting": "正在启动 {name}…",
+      "stopped": "已停止。",
+      "accessOff": "AI 智能体尚不能读取 SyslogStudio：请先开启访问。",
+      "openAccess": "打开 设置 › AI 智能体",
+      "signedOut": "尚未登录 {name}：请在终端中运行一次并登录，然后重新提问。",
+      "otherTools": "此版本的 {name} 保留了自带工具。SyslogStudio 已结束会话：助手只能使用 SyslogStudio 的工具。",
+      "noServer": "{name} 无法启动 SyslogStudio 的服务器。"
     }
   }
 }

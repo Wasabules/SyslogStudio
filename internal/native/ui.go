@@ -102,8 +102,13 @@ type ui struct {
 	// speak reads the interface's texts in another language.
 	speak func(locale string) (*i18n.Catalog, error)
 
-	// agents is Settings > AI agent's side of the application.
-	agents agentSource
+	// agents is the application as Settings > AI agent and the assistant ask it.
+	agents interface {
+		agentSource
+		assistantSource
+	}
+	assist       assistantPanel
+	assistButton navButton
 
 	toasts kit.Toasts
 	saves  queue
@@ -131,6 +136,7 @@ func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string
 	u.systemZone = systemZone()
 	u.bell.on.Store(prefs["notifications"] != "false")
 	u.server.init()
+	u.assist.init()
 	u.logs.init(u, prefs)
 	return u
 }
@@ -215,6 +221,8 @@ func (u *ui) update(gtx C) {
 		go u.app.QuitApplication()
 	}
 	u.updateServer(gtx)
+	u.lookForAssistant()
+	u.updateAssistant(gtx)
 }
 
 // work does what other goroutines handed over.
@@ -289,29 +297,32 @@ func (u *ui) layout(gtx C) D {
 func (u *ui) shell(gtx C) D {
 	return layout.Flex{}.Layout(gtx,
 		layout.Rigid(u.sidebar),
+		layout.Flexed(1, func(gtx C) D { return u.withAssistant(gtx, u.pageView) }),
+	)
+}
+
+// pageView is the page with the banners over it and the status bar under it.
+func (u *ui) pageView(gtx C) D {
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx C) D { return u.updates.layout(gtx, u) }),
+		layout.Rigid(func(gtx C) D { return u.serviceBanner.layout(gtx, u) }),
+		layout.Rigid(u.serverProblem),
+		layout.Rigid(u.anonymousBanner),
 		layout.Flexed(1, func(gtx C) D {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx C) D { return u.updates.layout(gtx, u) }),
-				layout.Rigid(func(gtx C) D { return u.serviceBanner.layout(gtx, u) }),
-				layout.Rigid(u.serverProblem),
-				layout.Rigid(u.anonymousBanner),
-				layout.Flexed(1, func(gtx C) D {
-					switch u.page {
-					case pageLogs:
-						return u.logs.layout(gtx)
-					case pageStats:
-						return u.stats.layout(gtx, u)
-					case pageAlerts:
-						return u.alerts.layout(gtx, u)
-					}
-					if u.page == pageRouting {
-						return u.routing.layout(gtx, u)
-					}
-					return u.simulator.layout(gtx, u)
-				}),
-				layout.Rigid(u.statusBar),
-			)
+			switch u.page {
+			case pageLogs:
+				return u.logs.layout(gtx)
+			case pageStats:
+				return u.stats.layout(gtx, u)
+			case pageAlerts:
+				return u.alerts.layout(gtx, u)
+			}
+			if u.page == pageRouting {
+				return u.routing.layout(gtx, u)
+			}
+			return u.simulator.layout(gtx, u)
 		}),
+		layout.Rigid(u.statusBar),
 	)
 }
 
@@ -388,6 +399,12 @@ func (u *ui) sidebar(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical, Spacing: layout.SpaceBetween, Alignment: layout.Middle}.Layout(gtx,
 			column(top...),
 			column(
+				layout.Rigid(func(gtx C) D {
+					if !u.assist.found {
+						return D{}
+					}
+					return u.navItem(gtx, &u.assistButton, "message-square", "", u.tr.T("native.assistant.open"), u.assist.open)
+				}),
 				layout.Rigid(func(gtx C) D { return u.navItem(gtx, &u.ghost, "ghost", "", ghostTip, u.anonymous) }),
 				layout.Rigid(func(gtx C) D {
 					return u.navItem(gtx, &u.gear, "settings", "", u.tr.T("settings.title"), false)

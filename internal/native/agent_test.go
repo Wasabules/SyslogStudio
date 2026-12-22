@@ -15,6 +15,7 @@ import (
 )
 
 type fakeAgents struct {
+	fakeAssistant
 	mu       sync.Mutex
 	st       app.AgentSettings
 	programs []agentcli.Program

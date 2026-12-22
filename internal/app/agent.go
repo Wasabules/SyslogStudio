@@ -20,15 +20,18 @@ import (
 //
 // What they read is the Backend's: the window's own engine, or the service it
 // drives. The buffer of a backup opened to be read is not theirs.
-func (a *App) answerAgents() (stop func()) {
-	if a.GetDataDirConflict() != "" {
+func (l *Lifecycle) answerAgents() (stop func()) {
+	if l.a.GetDataDirConflict() != "" {
 		// Another process has the directory, and answers for it.
 		return func() {}
 	}
-	answerer := &agent.Answerer{Dir: a.prefs.Dir(), Version: updater.GetAppVersion(), Source: func() (agent.Source, func(), error) {
+	return l.agents.Listen()
+}
+
+func (a *App) answerer() *agent.Answerer {
+	return &agent.Answerer{Dir: a.prefs.Dir(), Version: updater.GetAppVersion(), Source: func() (agent.Source, func(), error) {
 		return a.Backend, func() {}, nil
 	}}
-	return answerer.Listen()
 }
 
 // AgentSettings is what the section shows.

@@ -44,11 +44,41 @@ agent's program --stdio--> SyslogStudio mcp --local channel--> the window, or --
   filter takes one address, not a list.
 - **The section is the native window's alone.** Called from a page, it would let the page give itself the access.
 
+## The assistant
+
+A panel at the right of the page, in the native window, where the person asks. It runs **their own Claude Code**, signed
+in as they signed it in, with `SyslogStudio mcp` as its only tools (`internal/assistant`).
+
+- **None of its own tools.** What a message says reaches the agent, so one with a shell or the person's files could be
+  talked into using them. It is started with `--tools ""`, `--strict-mcp-config` and `--setting-sources ""`, and says at
+  each question which tools it has: a session that has any other is ended before a word of its answer is shown.
+- **It follows the access** of Settings > AI agent, being the same server. Off, it asks nothing.
+- **With stand-ins, both ways.** The person knows the devices by their real names: those are replaced in what they send,
+  as far as they can be told from other words, and put back in what they read.
+- **A message is attached, not sent.** "Ask the assistant" on the messages selected begins a question, which leaves with
+  them once the person sends it. Each message is one line of a block it cannot close.
+- **Nothing is fetched**: a link in an answer is its text, an image nothing.
+- **Nothing is kept**: the conversation is the window's, and Claude Code is told not to write it.
+- **Claude Code alone**, until another agent was seen to keep to the tools it is given.
+
+### On Anthropic's terms
+
+Read on 2026-12-22 at code.claude.com/docs/en/legal-and-compliance. Running Claude Code from a product asks for the
+Commercial Terms to be agreed to, for the program to be unmodified, for no way of signing in to be removed, and for each
+person to use their own credentials. The same page forbids a developer to offer a claude.ai login in their application, or
+to route requests through people's subscriptions on their behalf; it says that this does not prevent a person from signing
+in to the unmodified program with their own.
+
+The assistant starts the program the person installed, unmodified, and never sees a credential. Whether that is enough is
+for the publisher of SyslogStudio to settle, the Commercial Terms included, **before a release carries the panel**. The
+product may say in plain text that it runs Claude Code, and may not use its name or logo as part of its own.
+
+Also to watch: the documentation announces that `-p` will start in "bare" mode by default, which does not read a
+claude.ai login. The panel would then say that nobody is signed in.
+
 ## Order
 
 - [x] **1.** The questions, the channel, `SyslogStudio mcp`, Settings > AI agent, connecting the installed agents.
-- [ ] **2.** The assistant: a panel in the window that runs the person's own Claude Code on these questions. Before it is
-  released, whether Anthropic's terms allow a desktop program to start Claude Code on the person's subscription has to
-  be settled.
+- [x] **2.** The assistant.
 - [ ] **3.** Proposals: an alert rule, a source rule, a saved filter, a route, drafted by the assistant and applied by the
   person.
