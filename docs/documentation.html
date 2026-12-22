@@ -386,6 +386,52 @@ logger -n 192.0.2.10 -P 1514 -d "hello from $(hostname)"</code></pre>
 
   <section class="section">
     <div class="wrap wrap-narrow">
+      <h2 style="margin-top:0">9 · Ask an assistant</h2>
+      <p>
+        An AI agent can search and count the messages for you, and see the devices, the alerts
+        and the routing. It is off until you tick <em>Let an AI agent read what SyslogStudio
+        receives</em> in <strong>Settings › AI agent</strong>. It can change nothing, and never
+        sees a password, a key or the address of a destination.
+      </p>
+      <p>
+        What an agent reads is sent to the service of its model, with the names and addresses
+        in it. <em>Replace addresses, hostnames and users with stand-ins</em> hides those it
+        recognises; the same words in free text may still give a name away.
+      </p>
+      <h3>In the window</h3>
+      <p>
+        With Claude Code installed, <kbd>Ctrl+I</kbd> opens a panel beside the messages. It runs
+        your own Claude Code, under your account, with SyslogStudio's tools only: neither your
+        files nor the web. Select messages, right-click and choose <em>Ask the assistant</em> to
+        ask about those.
+      </p>
+      <p>
+        Describe an alert, a source rule, a route or a filter, and it prepares it, tries it on
+        your latest messages and shows it. Nothing is added until you press <em>Add</em>.
+      </p>
+      <h3>From another program</h3>
+      <p>
+        The same page connects Claude Code, Claude Desktop, Codex and others found on the
+        computer in one click. Any other client of the Model Context Protocol can start
+        <code>SyslogStudio mcp</code>.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap wrap-narrow">
+      <h2 style="margin-top:0">10 · Choose the interface</h2>
+      <p>
+        SyslogStudio draws its own window. The classic interface, in a web view, is still there:
+        <strong>Settings › General › Interface</strong> goes from one to the other. While a
+        screen reader is running the classic one opens, because the new one cannot be read by
+        one yet. The assistant and its settings are in the new one only.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap wrap-narrow">
       <h2 style="margin-top:0">Where things are kept</h2>
       <table>
         <thead><tr><th>Platform</th><th>Configuration and database</th></tr></thead>
@@ -452,7 +498,7 @@ logger -n 192.0.2.10 -P 1514 -d "hello from $(hostname)"</code></pre>
     </div>
     <div class="colophon">
       <p>© 2026 Geoffrey Lecoq · Released under the MIT licence.</p>
-      <p>Built with <a href="https://wails.io/">Wails</a>, <a href="https://go.dev/">Go</a> and <a href="https://svelte.dev/">Svelte</a>.</p>
+      <p>Built with <a href="https://go.dev/">Go</a>, <a href="https://gioui.org/">Gio</a>, <a href="https://wails.io/">Wails</a> and <a href="https://svelte.dev/">Svelte</a>.</p>
     </div>
   </div>
 </footer>

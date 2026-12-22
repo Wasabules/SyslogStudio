@@ -6,7 +6,7 @@
 
 <p align="center">
   A syslog server, log viewer and alert router in one native binary.<br />
-  Built with <a href="https://wails.io/">Wails</a> — Go and Svelte.
+  Built in Go, with a window drawn by <a href="https://gioui.org/">Gio</a> and a classic one by <a href="https://wails.io/">Wails</a> and Svelte.
 </p>
 
 <p align="center">
@@ -32,10 +32,10 @@ that matter, and relay those lines on to another collector, a webhook or your in
 No agent, no account, no service to stand up.
 
 > **Try it without installing anything.** The
-> [browser demo](http://geoffrey-lecoq.fr/SyslogStudio/demo.html) is the real application
-> running on sample data, with the Go backend replaced by fixtures. Every screenshot below
-> comes from that same bundle, so none of them can show an interface the product does not
-> actually produce.
+> [browser demo](http://geoffrey-lecoq.fr/SyslogStudio/demo.html) is the application's classic
+> interface running on sample data. The screenshots below are of the new one, which opens by
+> default: the application draws them itself, from the same data, so none of them can show an
+> interface it does not actually produce.
 
 ---
 
@@ -48,6 +48,17 @@ Messages as they arrive, with severity badges, sortable columns, filtering and g
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/img/live-dark.png" />
   <img src="docs/assets/img/live-light.png" alt="The log viewer: severity badges, timestamp, protocol, source, host, application and message, with a filter bar above." width="900" />
+</picture>
+
+### Assistant
+
+With Claude Code installed, ask what happened in your own words. It can prepare an alert rule, a
+route or a filter, added only when you press the button. Off until you allow it, and an example
+here, on sample messages.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/img/assistant-dark.png" />
+  <img src="docs/assets/img/assistant-light.png" alt="The assistant beside the messages: the question “What needs my attention tonight?”, the two searches it made, an answer that puts the VPN gateway first, and an alert rule it prepared with Add, Open in the form and No thanks." width="900" />
 </picture>
 
 ### Routing and notifications
@@ -518,13 +529,14 @@ cd frontend && npx svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
 
 ### The site and the demo
 
-The project site lives in `docs/` and is published by GitHub Pages. The demo and the
-screenshots are built from the real application with fixtures instead of a backend, which
-is what stops the site showing something the product does not do.
+The project site lives in `docs/` and is published by GitHub Pages. The demo is the classic
+interface and the screenshots are the native window, both real and on the same fixtures
+(`frontend/screenshots/fixtures.js`), which is what stops the site showing something the
+product does not do.
 
 ```bash
 node tools/demo.mjs          # build docs/demo/
-node tools/screenshots.mjs   # photograph the application into docs/assets/img/
+node tools/screenshots.mjs   # have the native window draw docs/assets/img/
 node tools/webp.mjs          # derive the responsive images the site serves
 node tools/serve-site.mjs    # read docs/ the way Pages serves it
 node tools/check-links.mjs   # what the Pages workflow checks before deploying

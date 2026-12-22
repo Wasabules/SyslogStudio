@@ -156,6 +156,7 @@ export const MESSAGES = SCRIPT
       sourceIP: hostIP(e.host),
       protocol: e.host === 'fw-edge-01' || e.host === 'vpn-gw-01' ? 'TCP' : 'UDP',
       structuredData: '',
+      version: 1,
     };
     m.rawMessage = rfc5424(m);
     return m;
@@ -207,7 +208,7 @@ export const SERVER_CONFIG = {
   certOptions: {},
   mutualTLS: false,
   caFile: '',
-  maxConnsPerIP: 0,
+  maxConnsPerIP: 128,
 };
 
 export const SERVER_STATUS = {
@@ -244,16 +245,12 @@ export const ALERT_RULES = [
 const alertAt = (secondsAgo) =>
   new Date(NOW.getTime() - secondsAgo * 1000).toISOString().replace('.000Z', 'Z');
 
+// Oldest first, as the engine keeps it: the page shows the latest on top.
 export const ALERT_HISTORY = [
   {
-    id: 'ev-1', ruleId: 'rule-critical', ruleName: 'Critical and above',
-    message: 'Out of memory: Killed process 8821 (charon) total-vm:2841088kB',
-    severity: 'Alert', hostname: 'vpn-gw-01', timestamp: alertAt(600),
-  },
-  {
-    id: 'ev-2', ruleId: 'rule-critical', ruleName: 'Critical and above',
-    message: 'crypto engine reset: hardware acceleration disabled, falling back to software',
-    severity: 'Critical', hostname: 'vpn-gw-01', timestamp: alertAt(960),
+    id: 'ev-4', ruleId: 'rule-linkflap', ruleName: 'Port flapping',
+    message: 'Port GigabitEthernet1/0/14 error-disabled: link-flap detected (7 transitions in 120 s)',
+    severity: 'Error', hostname: 'sw-access-03', timestamp: alertAt(2760),
   },
   {
     id: 'ev-3', ruleId: 'rule-ssh-bruteforce', ruleName: 'SSH brute force',
@@ -261,9 +258,14 @@ export const ALERT_HISTORY = [
     severity: 'Warning', hostname: 'jump-01', timestamp: alertAt(2382),
   },
   {
-    id: 'ev-4', ruleId: 'rule-linkflap', ruleName: 'Port flapping',
-    message: 'Port GigabitEthernet1/0/14 error-disabled: link-flap detected (7 transitions in 120 s)',
-    severity: 'Error', hostname: 'sw-access-03', timestamp: alertAt(2760),
+    id: 'ev-2', ruleId: 'rule-critical', ruleName: 'Critical and above',
+    message: 'crypto engine reset: hardware acceleration disabled, falling back to software',
+    severity: 'Critical', hostname: 'vpn-gw-01', timestamp: alertAt(960),
+  },
+  {
+    id: 'ev-1', ruleId: 'rule-critical', ruleName: 'Critical and above',
+    message: 'Out of memory: Killed process 8821 (charon) total-vm:2841088kB',
+    severity: 'Alert', hostname: 'vpn-gw-01', timestamp: alertAt(600),
   },
 ];
 
@@ -352,8 +354,8 @@ export const NOTIFY_ROUTES = [
 const deliveredAt = (secondsAgo) => new Date(NOW.getTime() - secondsAgo * 1000).toISOString();
 
 export const NOTIFY_LOG = [
-  { time: deliveredAt(2382), sinkId: 'sink-chat', sinkName: 'Ops channel', target: 'webhook https://chat.example.net/hooks/network-ops', ok: true, attempts: 1, subject: '[Warning] jump-01 sshd' },
   { time: deliveredAt(2760), sinkId: 'sink-siem', sinkName: 'SIEM collector', target: 'syslog tls://10.10.4.20:6514', ok: true, attempts: 1, subject: '[Error] sw-access-03 mgmtd' },
+  { time: deliveredAt(2382), sinkId: 'sink-chat', sinkName: 'Ops channel', target: 'webhook https://chat.example.net/hooks/network-ops', ok: true, attempts: 1, subject: '[Warning] jump-01 sshd' },
   { time: deliveredAt(960), sinkId: 'sink-oncall', sinkName: 'On-call e-mail', target: 'email smtp.example.net:587 -> oncall@example.net', ok: true, attempts: 1, subject: '[Critical] vpn-gw-01 kernel' },
   { time: deliveredAt(603), sinkId: 'sink-oncall', sinkName: 'On-call e-mail', target: 'email smtp.example.net:587 -> oncall@example.net', ok: false, attempts: 2, error: 'dial tcp 10.10.4.11:587: i/o timeout', subject: '[Alert] vpn-gw-01 kernel' },
   { time: deliveredAt(600), sinkId: 'sink-oncall', sinkName: 'On-call e-mail', target: 'email smtp.example.net:587 -> oncall@example.net', ok: true, attempts: 3, subject: '[Alert] vpn-gw-01 kernel' },
@@ -661,7 +663,7 @@ export const BACKUP_LISTING = { files: BACKUP_FILES, problems: [] };
  * them: one its rule reads, a switch that bends the RFCs with no rule yet, a
  * relay, and plain ones.
  */
-const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
+const ago = (s) => new Date(NOW.getTime() - s * 1000).toISOString();
 export const SOURCE_DEVICES = [
   { address: '10.10.0.1', mac: '00:09:0f:3a:12:7c', vendor: 'Fortinet, Inc.', onLink: true, hostname: 'FGT60F', hostnames: ['FGT60F'], appName: '', protocol: 'UDP', firstSeen: ago(86400), lastSeen: ago(2), messages: 182340, perMinute: 214, nonStandard: 182340, noPriority: 0, noHostname: 0, ruled: 182340, readBy: 'Edge firewall', lastRaw: '<189>date=2026-10-27 time=09:14:02 devname="FGT60F" level="warning" msg="Admin login failed"' },
   { address: '10.10.0.23', mac: '00:00:0c:9f:f0:17', vendor: 'Cisco Systems, Inc', onLink: true, hostname: '', hostnames: [], appName: '%LINK-3-UPDOWN', protocol: 'UDP', firstSeen: ago(86400), lastSeen: ago(6), messages: 4821, perMinute: 12, nonStandard: 4821, noPriority: 0, noHostname: 4821, ruled: 0, lastRaw: '<187>123: *Oct 27 09:14:02.123: %LINK-3-UPDOWN: Interface Gi0/1, changed state to down' },

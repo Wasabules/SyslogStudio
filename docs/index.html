@@ -62,7 +62,7 @@ try {
  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
  "author": { "@type": "Person", "name": "Geoffrey Lecoq" },
  "codeRepository": "https://github.com/Wasabules/SyslogStudio",
- "programmingLanguage": ["Go", "Svelte"],
+ "programmingLanguage": ["Go", "TypeScript"],
  "featureList": [
   "Syslog reception over UDP, TCP and TLS, including mutual TLS",
   "RFC 5424 and RFC 3164 parsing on every transport",
@@ -203,7 +203,7 @@ try {
         the same shape as the rule that forwards a line to your SIEM.
       </p>
 
-      <div class="grid-3">
+      <div class="grid grid-3">
         <article class="card">
           <h3>Receive</h3>
           <p>
@@ -281,7 +281,7 @@ try {
         <figcaption>Everything to the SIEM, anything critical to the on-call, authentication failures to the chat channel.</figcaption>
       </figure>
 
-      <div class="grid-3" style="margin-top:2.5rem">
+      <div class="grid grid-3" style="margin-top:2.5rem">
         <article class="card">
           <h3>Credentials that stay put</h3>
           <p>
@@ -312,15 +312,68 @@ try {
     </div>
   </section>
 
+  <!-- ================= ASSISTANT ================= -->
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">Assistant</p>
+      <h2 style="margin-top:0">Ask what happened, in your own words.</h2>
+      <p class="lede">
+        With Claude Code installed on your computer, a panel beside the messages answers your
+        questions about them, and prepares the alert rule, the route or the filter you
+        describe. Other AI agents, such as Claude Desktop or Codex, can ask too, over the
+        Model Context Protocol.
+      </p>
+
+      <figure class="shot" style="margin-top:2rem">
+        <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><b>SyslogStudio — Assistant</b></div>
+        <img class="shot-light" src="assets/img/assistant-light-1200.webp"
+             srcset="assets/img/assistant-light-1200.webp 1200w, assets/img/assistant-light-2000.webp 2000w"
+             sizes="(max-width: 1180px) 100vw, 1140px"
+             alt="The assistant beside the messages: the question “What needs my attention tonight?”, the two searches it made, an answer that puts the VPN gateway first, and an alert rule it prepared with Add, Open in the form and No thanks."
+             width="1440" height="900" loading="lazy" decoding="async" />
+        <img class="shot-dark" src="assets/img/assistant-dark-1200.webp"
+             srcset="assets/img/assistant-dark-1200.webp 1200w, assets/img/assistant-dark-2000.webp 2000w"
+             sizes="(max-width: 1180px) 100vw, 1140px"
+             alt="The assistant beside the messages: the question “What needs my attention tonight?”, the two searches it made, an answer that puts the VPN gateway first, and an alert rule it prepared with Add, Open in the form and No thanks."
+             width="1440" height="900" loading="lazy" decoding="async" />
+        <figcaption>An example, on sample messages. The alert rule waits for you to press Add.</figcaption>
+      </figure>
+
+      <div class="grid grid-3" style="margin-top:2.5rem">
+        <article class="card">
+          <h3>Off until you allow it</h3>
+          <p>
+            Nothing is answered before you tick the box in Settings, and the latest calls are
+            listed there with what each one asked.
+          </p>
+        </article>
+        <article class="card">
+          <h3>It reads, you decide</h3>
+          <p>
+            It changes nothing by itself. A rule it prepares is tried on your latest messages,
+            shown in full, and added only when you press the button.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Know what leaves</h3>
+          <p>
+            The messages it reads go to the service of its model, under your own account.
+            Addresses, hostnames and users can be replaced with stand-ins first.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= DEMO BAND ================= -->
   <section class="section demo-band">
     <div class="wrap">
       <p class="eyebrow">See it first</p>
-      <h2 style="margin-top:0">The whole application, in your browser.</h2>
+      <h2 style="margin-top:0">Its pages, in your browser.</h2>
       <p class="lede">
-        Not a video and not a mock-up: the real interface, running on sample data, with the
-        backend replaced by fixtures. The screenshots on this page come from the same
-        bundle, so they cannot show something the product does not actually produce.
+        Not a video and not a mock-up: the application's classic interface, running on sample
+        data. The one you download opens in a new interface, with the same pages: it is the
+        one pictured here, drawn by the application itself.
       </p>
       <div class="btn-row">
         <a class="btn btn-primary" href="demo.html">Open the demo</a>
@@ -432,7 +485,7 @@ try {
     <div class="wrap">
       <p class="eyebrow">What it is not</p>
       <h2 style="margin-top:0">Worth knowing before you download it.</h2>
-      <div class="grid-3">
+      <div class="grid grid-3">
         <article class="card">
           <h3>Not a cluster</h3>
           <p>

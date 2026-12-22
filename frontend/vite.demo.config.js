@@ -8,9 +8,8 @@ import { readFileSync } from 'node:fs';
  *
  *   node ../tools/demo.mjs        builds into docs/demo/
  *
- * It is the same bundle the screenshots are taken from — the same Svelte
- * components, the same stylesheet, the same translations, the same stubbed
- * bridge — because a demo drawn separately drifts from the product the first
+ * It is the classic interface itself — the same Svelte components, the same
+ * stylesheet, the same translations, over a stubbed bridge — because a demo drawn separately drifts from the product the first
  * time anything changes, and is then worse than no demo at all.
  *
  * `base: './'` matters: GitHub Pages serves this from /SyslogStudio/demo/, and
@@ -54,8 +53,7 @@ function injectDemo() {
       const banner = readFileSync(here('./screenshots/demo-banner.html'), 'utf8');
 
       return {
-        // A CLASSIC script in the head, for the same reason the screenshot
-        // director is one: the theme and locale stores read localStorage at
+        // A CLASSIC script in the head, because the theme and locale stores read localStorage at
         // module-evaluation time, and a module script is deferred until after
         // that.
         tags: [
