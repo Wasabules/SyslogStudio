@@ -11,8 +11,6 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 
@@ -188,49 +186,44 @@ func (u *ui) updateServer(gtx C) {
 	}()
 }
 
-// serverBar draws the controls, on as many rows as the width needs, and what
-// listens at their right.
-func (u *ui) serverBar(gtx C) D {
+// serverControls draws the controls, on as many rows as the width needs.
+func (u *ui) serverControls(gtx C) D {
 	c := u.th.C
 	sc := &u.server
 	running := u.s.status.Running
-	width := gtx.Constraints.Max.X
+	return kit.Flow(gtx, 10,
+		u.toggleButton,
+		func(gtx C) D { return u.listener(gtx, &sc.udp, "UDP") },
+		func(gtx C) D { return u.listener(gtx, &sc.tcp, "TCP") },
+		func(gtx C) D { return u.listener(gtx, &sc.tls, "TLS") },
+		u.tipped(&sc.bindTip, u.tr.T("server.bindAddressHint"),
+			u.th.Select(&sc.bind, u.addressLabels()...).Wide(150).Off(running).Layout),
+		u.tipped(&sc.srcTip, u.tr.T("server.allowedSourcesHint"),
+			u.th.Field(&sc.sources, u.tr.T("server.allowedSources")).Wide(140).Off(running).Layout),
+		u.tipped(&sc.connTip, u.tr.T("server.maxConnsPerIPHint"), func(gtx C) D {
+			_, good := number(&sc.conns)
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+				layout.Rigid(u.th.Label(12, c.TextLight, u.tr.T("server.maxConnsPerIP")).Layout),
+				layout.Rigid(layout.Spacer{Width: 6}.Layout),
+				layout.Rigid(u.th.Field(&sc.conns, "").Wide(54).Wrong(!good).Off(running).Layout),
+			)
+		}),
+	)
+}
 
-	m := op.Record(gtx.Ops)
-	dims := layout.Inset{Left: 12, Right: 12, Top: 8, Bottom: 8}.Layout(gtx, func(gtx C) D {
-		gtx.Constraints.Min = image.Pt(gtx.Constraints.Max.X, 0)
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Flexed(1, func(gtx C) D {
-				parts := []func(C) D{
-					u.toggleButton,
-					func(gtx C) D { return u.listener(gtx, &sc.udp, "UDP") },
-					func(gtx C) D { return u.listener(gtx, &sc.tcp, "TCP") },
-					func(gtx C) D { return u.listener(gtx, &sc.tls, "TLS") },
-					u.tipped(&sc.bindTip, u.tr.T("server.bindAddressHint"),
-						u.th.Select(&sc.bind, u.addressLabels()...).Wide(170).Off(running).Layout),
-					u.tipped(&sc.srcTip, u.tr.T("server.allowedSourcesHint"),
-						u.th.Field(&sc.sources, u.tr.T("server.allowedSources")).Wide(180).Off(running).Layout),
-					u.tipped(&sc.connTip, u.tr.T("server.maxConnsPerIPHint"), func(gtx C) D {
-						_, good := number(&sc.conns)
-						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(u.th.Label(12, c.TextLight, u.tr.T("server.maxConnsPerIP")).Layout),
-							layout.Rigid(layout.Spacer{Width: 6}.Layout),
-							layout.Rigid(u.th.Field(&sc.conns, "").Wide(62).Wrong(!good).Off(running).Layout),
-						)
-					}),
-				}
-				return kit.Flow(gtx, 10, parts...)
-			}),
-			layout.Rigid(layout.Spacer{Width: 12}.Layout),
-			layout.Rigid(u.listening),
-		)
-	})
-	call := m.Stop()
-	size := image.Pt(width, dims.Size.Y)
-	paint.FillShape(gtx.Ops, c.Card, clip.Rect{Max: size}.Op())
-	paint.FillShape(gtx.Ops, c.Border, clip.Rect{Min: image.Pt(0, size.Y-gtx.Dp(1)), Max: size}.Op())
-	call.Add(gtx.Ops)
-	return D{Size: size}
+// serverProblem says why the server does not run, or does not listen on all it
+// should.
+func (u *ui) serverProblem(gtx C) D {
+	problem := u.server.err
+	if problem == "" {
+		problem = u.s.status.Error
+	}
+	if problem == "" {
+		return D{}
+	}
+	c := u.th.C
+	return band(gtx, kit.Wash(c.Bad, 0.15), layout.Inset{Left: 12, Right: 12, Top: 5, Bottom: 5},
+		u.th.Label(12, c.Bad, u.tr.T("server.error", "error", problem)).Wrapped(3).Layout)
 }
 
 // toggleButton is .toggle-btn: a lamp and a verb, in the danger colour while
@@ -275,47 +268,38 @@ func (u *ui) listener(gtx C, l *listenerControl, name string) D {
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(u.th.Checkbox(&l.on, name).Off(running).Layout),
 		layout.Rigid(layout.Spacer{Width: 6}.Layout),
-		layout.Rigid(u.th.Field(&l.port, "").Wide(62).Wrong(!good && l.on.Value).Off(running).Layout),
+		layout.Rigid(u.th.Field(&l.port, "").Wide(54).Wrong(!good && l.on.Value).Off(running).Layout),
 	)
 }
 
-// listening is a badge for each protocol that listens, or why none does.
+// listening is a badge for each protocol that listens.
 func (u *ui) listening(gtx C) D {
-	c := u.th.C
-	st := u.s.status
-	problem := u.server.err
-	if problem == "" {
-		problem = st.Error
-	}
+	c, st := u.th.C, u.s.status
 	var row []layout.FlexChild
-	add := func(on bool, name string, port int, col color.NRGBA) {
-		if !on {
-			return
+	for _, l := range []struct {
+		on   bool
+		name string
+		port int
+		col  color.NRGBA
+	}{
+		{st.UDPRunning, "UDP", st.Config.UDPPort, c.Good},
+		{st.TCPRunning, "TCP", st.Config.TCPPort, c.Accent},
+		{st.TLSRunning, "TLS", st.Config.TLSPort, c.Warn},
+	} {
+		if st.Running && l.on {
+			row = append(row, layout.Rigid(func(gtx C) D {
+				return layout.Inset{Left: 6}.Layout(gtx, func(gtx C) D {
+					return u.badge(gtx, fmt.Sprintf("%s:%d", l.name, l.port), l.col)
+				})
+			}))
 		}
-		row = append(row, layout.Rigid(func(gtx C) D {
-			return layout.Inset{Left: 4}.Layout(gtx, func(gtx C) D {
-				return u.badge(gtx, fmt.Sprintf("%s:%d", name, port), col)
-			})
-		}))
-	}
-	if st.Running {
-		add(st.UDPRunning, "UDP", st.Config.UDPPort, c.Good)
-		add(st.TCPRunning, "TCP", st.Config.TCPPort, c.Accent)
-		add(st.TLSRunning, "TLS", st.Config.TLSPort, c.Warn)
-	}
-	if problem != "" {
-		row = append(row, layout.Rigid(func(gtx C) D {
-			gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(300))
-			return layout.Inset{Left: 8}.Layout(gtx,
-				u.th.Label(11, c.Bad, u.tr.T("server.error", "error", problem)).Wrapped(3).Layout)
-		}))
 	}
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx, row...)
 }
 
 func (u *ui) badge(gtx C, s string, col color.NRGBA) D {
 	m := op.Record(gtx.Ops)
-	dims := layout.Inset{Left: 8, Right: 8, Top: 3, Bottom: 3}.Layout(gtx, u.th.Label(unit.Sp(11), col, s).Bold().Layout)
+	dims := layout.Inset{Left: 7, Right: 7, Top: 2, Bottom: 2}.Layout(gtx, u.th.Label(unit.Sp(10), col, s).Bold().Layout)
 	call := m.Stop()
 	kit.Fill(gtx, kit.Wash(col, 0.15), image.Rectangle{Max: dims.Size}, gtx.Dp(3))
 	call.Add(gtx.Ops)

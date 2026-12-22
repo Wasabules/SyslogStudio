@@ -164,7 +164,9 @@ func (u *ui) layout(gtx C) D {
 	// painted once, under everything.
 	paint.FillShape(gtx.Ops, u.th.C.Bg, clip.Rect{Max: gtx.Constraints.Max}.Op())
 	dims := layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(u.titleBar),
+		layout.Rigid(func(gtx C) D {
+			return u.header(gtx, u.s.loaded && u.s.conflict == "" && !u.s.locked)
+		}),
 		layout.Flexed(1, func(gtx C) D {
 			switch {
 			case !u.s.loaded:
@@ -184,13 +186,13 @@ func (u *ui) layout(gtx C) D {
 	return dims
 }
 
-// shell is the sidebar and, beside it, the listeners' controls over the page.
+// shell is the sidebar and, beside it, the page.
 func (u *ui) shell(gtx C) D {
 	return layout.Flex{}.Layout(gtx,
 		layout.Rigid(u.sidebar),
 		layout.Flexed(1, func(gtx C) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(u.serverBar),
+				layout.Rigid(u.serverProblem),
 				layout.Rigid(u.anonymousBanner),
 				layout.Flexed(1, func(gtx C) D {
 					if u.page == 0 {
@@ -284,14 +286,6 @@ func (u *ui) sidebar(gtx C) D {
 				}),
 				gap,
 				layout.Rigid(func(gtx C) D { return u.navItem(gtx, &u.theme, themeIcon, "", themeTip, false) }),
-				layout.Rigid(layout.Spacer{Height: 8}.Layout),
-				layout.Rigid(func(gtx C) D {
-					col := u.th.C.Inactive
-					if u.s.status.Running {
-						col = u.th.C.Good
-					}
-					return lamp(gtx, col, 10)
-				}),
 			),
 		)
 	})
@@ -428,7 +422,9 @@ func (u *ui) statusBar(gtx C) D {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(func(gtx C) D { return lamp(gtx, col, 7) }),
 				layout.Rigid(layout.Spacer{Width: 6}.Layout),
-				layout.Flexed(1, u.th.Label(11, c.Muted, word).Layout),
+				layout.Rigid(u.th.Label(11, c.Muted, word).Layout),
+				layout.Rigid(u.listening),
+				layout.Flexed(1, func(gtx C) D { return D{Size: gtx.Constraints.Min} }),
 				layout.Rigid(u.th.Label(11, c.Muted, strings.Join(right, "  ·  ")).Aligned(text.End).Layout),
 			)
 		})
