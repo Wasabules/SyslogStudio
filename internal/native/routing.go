@@ -27,11 +27,13 @@ const (
 // routingPage is Notify.svelte: where messages are sent, which ones, and what
 // became of them.
 type routingPage struct {
-	list    widget.List
-	f       form
-	routes  []notify.Route
-	sinks   []notify.SinkConfig
-	log     []notify.DeliveryEntry
+	list   widget.List
+	f      form
+	routes []notify.Route
+	sinks  []notify.SinkConfig
+	log    []notify.DeliveryEntry
+	// since is what was delivered since the log was asked for.
+	since   []notify.DeliveryEntry
 	stats   notify.Stats
 	inClear bool
 	busy    bool
@@ -41,12 +43,13 @@ type routingPage struct {
 }
 
 func (p *routingPage) enter(u *ui) {
-	ask(u, func() (read routingPage) {
-		read.routes, read.sinks, read.log = u.app.GetNotifyRoutes(), u.app.GetNotifySinks(), u.app.GetNotifyLog()
-		read.stats, read.inClear = u.app.GetNotifyStats(), u.app.AreSinkCredentialsUnencrypted()
-		return read
-	}, func(read routingPage) {
-		p.routes, p.sinks, p.log, p.stats, p.inClear = read.routes, read.sinks, read.log, read.stats, read.inClear
+	p.since = nil
+	read(u, func() (r routingPage) {
+		r.routes, r.sinks, r.log = u.app.GetNotifyRoutes(), u.app.GetNotifySinks(), u.app.GetNotifyLog()
+		r.stats, r.inClear = u.app.GetNotifyStats(), u.app.AreSinkCredentialsUnencrypted()
+		return r
+	}, func(r routingPage) {
+		p.routes, p.sinks, p.log, p.stats, p.inClear = r.routes, r.sinks, joined(r.log, p.since, deliveryKey), r.stats, r.inClear
 		slices.SortStableFunc(p.routes, func(a, b notify.Route) int { return cmp.Compare(a.Priority, b.Priority) })
 	})
 }
@@ -54,9 +57,15 @@ func (p *routingPage) enter(u *ui) {
 // delivered takes a delivery as it is made.
 func (p *routingPage) delivered(u *ui, e notify.DeliveryEntry) {
 	p.log = lastOf(append(p.log, e), deliveriesKept)
+	p.since = lastOf(append(p.since, e), deliveriesKept)
 	if u.page == pageRouting {
 		ask(u, u.app.GetNotifyStats, func(s notify.Stats) { p.stats = s })
 	}
+}
+
+// deliveryKey tells a delivery from the others, which carry no number.
+func deliveryKey(e notify.DeliveryEntry) string {
+	return strconv.FormatInt(e.Time.UnixNano(), 10) + " " + e.SinkID + " " + e.Target + " " + e.Subject
 }
 
 // change has the application do something, then shows what there is.

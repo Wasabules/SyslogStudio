@@ -227,7 +227,7 @@ func TestEncryptingAsksTwiceAndWarns(t *testing.T) {
 	down()
 	w.typed(&p.f, "password", "wrong")
 	w.click("Disable Encryption")
-	w.until("why not", func() bool { return p.err == "Incorrect password. Please try again." })
+	w.until("why not", func() bool { return p.err == "Incorrect password. Please try again." && !p.busy })
 	w.click("Encrypt database at rest")
 	down()
 	w.click("Change the password")
@@ -237,7 +237,9 @@ func TestEncryptingAsksTwiceAndWarns(t *testing.T) {
 	w.typed(&p.f, "freshAgain", "three")
 	w.shot("encryption-change")
 	w.clickLast("Change the password")
-	w.until("changed", func() bool { return locked(a, func() string { return a.sec.password }) == "three" && !p.changing })
+	w.until("changed", func() bool {
+		return locked(a, func() string { return a.sec.password }) == "three" && !p.changing && !p.busy
+	})
 	down()
 	w.click("Create a recovery key…")
 	w.until("the key", func() bool { return p.key.Set && w.shows("Key 7F3A") })

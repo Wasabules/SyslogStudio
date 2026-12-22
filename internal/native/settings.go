@@ -138,6 +138,7 @@ func (s *settingsDialog) shut(u *ui) {
 
 // generalPane is the settings of this window and of the application in it.
 type generalPane struct {
+	loaded   bool // Nothing is drawn before.
 	f        form
 	dark     bool
 	locale   string
@@ -154,12 +155,13 @@ type generalPane struct {
 var zoneNames string
 
 func (p *generalPane) enter(u *ui) {
+	p.loaded = false
 	type answer struct {
 		closing string
 		update  models.UpdateConfig
 	}
-	ask(u, func() answer { return answer{u.app.GetCloseAction(), u.app.GetUpdateConfig()} }, func(a answer) {
-		p.closing, p.update = a.closing, a.update
+	read(u, func() answer { return answer{u.app.GetCloseAction(), u.app.GetUpdateConfig()} }, func(a answer) {
+		p.closing, p.update, p.loaded = a.closing, a.update, true
 	})
 }
 
@@ -194,6 +196,9 @@ func (u *ui) setZone(mode, zone string) {
 }
 
 func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
+	if !p.loaded {
+		return nil
+	}
 	f, t := &p.f, u.tr.T
 	f.begin()
 	p.dark, p.locale, p.hidden, p.notify = u.th.C.Dark, u.tr.Locale(), u.anonymous, u.bell.on.Load()

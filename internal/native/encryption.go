@@ -13,6 +13,9 @@ import (
 // (Settings.svelte), and its recovery key (RecoveryKeySettings.svelte).
 type encryptionPane struct {
 	f form
+	// loaded is whether what follows is what is. Nothing is drawn before: an
+	// answer that comes late undoes what was ticked meanwhile.
+	loaded bool
 	// on is what is, and wanted what the box says: between the two, a
 	// password is asked for.
 	on, wanted bool
@@ -39,12 +42,13 @@ func (p *encryptionPane) enter(u *ui) {
 		own  models.OwnDatabase
 		key  models.RecoveryKeyInfo
 	}
-	ask(u, func() found {
+	read(u, func() found {
 		return found{u.app.IsEncryptionEnabled(), u.app.GetServiceLink(), u.app.GetOwnDatabase(), u.app.GetRecoveryKey()}
 	}, func(a found) {
 		p.forget()
 		p.on, p.wanted, p.own, p.key = a.on, a.on, a.own, a.key
 		p.clear = a.link.Mode == "service" && !a.link.Sealed
+		p.loaded, p.busy = true, false
 	})
 }
 
@@ -54,6 +58,9 @@ func (p *encryptionPane) forget() {
 }
 
 func (p *encryptionPane) parts(u *ui) []layout.Widget {
+	if !p.loaded {
+		return nil
+	}
 	f, t := &p.f, u.tr.T
 	entered := f.submitted()
 	f.off = p.busy
@@ -131,14 +138,13 @@ func (p *encryptionPane) run(u *ui, work func() error, done string, problem func
 	}
 	p.busy, p.err = true, ""
 	u.do(work, func(err error) {
-		p.busy = false
 		if err != nil {
-			p.err = problem(err)
+			p.busy, p.err = false, problem(err)
 			return
 		}
 		p.forget()
 		u.say(u.tr.T(done), kit.StateGood)
-		p.enter(u)
+		p.enter(u) // Busy until it is known what is, now.
 	})
 }
 
@@ -219,10 +225,10 @@ func (p *encryptionPane) recovery(u *ui) []layout.Widget {
 		func(gtx C) D {
 			ws := []layout.Widget{
 				u.th.Label(12, u.th.C.TextLight, state).Layout,
-				f.small(u, "key.create", kind, t(either(p.key.Set, "recovery.replace", "recovery.create")), p.keyBusy, create),
+				f.small(u, "key.create", kind, t(either(p.key.Set, "recovery.replace", "recovery.create")), p.keyBusy || p.busy, create),
 			}
 			if p.key.Set {
-				ws = append(ws, f.small(u, "key.remove", kit.Danger, t("recovery.remove"), p.keyBusy, func() {
+				ws = append(ws, f.small(u, "key.remove", kit.Danger, t("recovery.remove"), p.keyBusy || p.busy, func() {
 					u.question.ask(t("recovery.title"), t("recovery.removeConfirm"), t("recovery.remove"), func() { p.removeKey(u) })
 				}))
 			}
