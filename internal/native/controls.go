@@ -62,12 +62,6 @@ func (f *form) reads() bool { return len(f.wasWrong) == 0 }
 // anything was since it was last asked.
 func (f *form) submitted() bool { return f.entered }
 
-func (f *form) changed() bool {
-	was := f.touched
-	f.touched = false
-	return was
-}
-
 // touch redraws: what was changed may show or hide what was drawn above it.
 func (f *form) touch(gtx C) {
 	f.touched = true
@@ -82,8 +76,7 @@ func wrong(bad bool) look { return func(s kit.FieldStyle) kit.FieldStyle { retur
 func off(is bool) look {
 	return func(s kit.FieldStyle) kit.FieldStyle { return s.Off(s.Disabled || is) }
 }
-func coded() look         { return kit.FieldStyle.Code }
-func glyph(n string) look { return func(s kit.FieldStyle) kit.FieldStyle { return s.WithIcon(n) } }
+func coded() look { return kit.FieldStyle.Code }
 
 // field is a line, or lines, of text; put gives the value what is typed, and
 // says whether it can be.

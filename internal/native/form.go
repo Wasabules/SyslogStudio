@@ -161,10 +161,6 @@ func (u *ui) hint(s string) layout.Widget {
 	return u.th.Label(11, u.th.C.Muted, s).Wrapped(12).Layout
 }
 
-func (u *ui) para(s string) layout.Widget {
-	return u.th.Label(12, u.th.C.TextLight, s).Wrapped(20).Layout
-}
-
 // empty says a list holds nothing.
 func (u *ui) empty(s string) layout.Widget {
 	return func(gtx C) D {
@@ -262,47 +258,6 @@ func (u *ui) bar(share float64, height unit.Dp, col color.NRGBA) layout.Widget {
 		}
 		return D{Size: size}
 	}
-}
-
-// confirm is a question before something that cannot be undone.
-type confirm struct {
-	dlg         kit.Dialog
-	yes, no     widget.Clickable
-	title, text string
-	word        string
-	do          func()
-}
-
-func (q *confirm) asking() bool { return q.do != nil }
-
-// ask opens it. do runs on the goroutine that draws.
-func (q *confirm) ask(title, text, word string, do func()) {
-	q.title, q.text, q.word, q.do = title, text, word, do
-}
-
-func (q *confirm) update(gtx C) {
-	if q.do == nil {
-		return
-	}
-	switch {
-	case q.yes.Clicked(gtx):
-		do := q.do
-		q.do = nil
-		do()
-	case q.no.Clicked(gtx), q.dlg.Dismissed(gtx), escaped(gtx):
-		q.do = nil
-	}
-}
-
-func (q *confirm) layout(gtx C, u *ui) {
-	if q.do == nil {
-		return
-	}
-	u.th.Dialog(&q.dlg, q.title).WithIcon("triangle-alert").Wide(460).Fitted().Layout(gtx,
-		func(gtx C) D { return layout.UniformInset(18).Layout(gtx, u.para(q.text)) },
-		atRight(line(8,
-			u.th.Button(&q.no, kit.Secondary, u.tr.T("alerts.cancel")).Layout,
-			u.th.Button(&q.yes, kit.Danger, q.word).Layout)))
 }
 
 // atRight is w against the right edge: a form's buttons.
