@@ -18,14 +18,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The full application build, on every platform we ship. This is deliberately
-  # `wails build` and not a bare `go build`: the CLI regenerates the JS bindings
-  # and builds the frontend before compiling, so this is the only check that
-  # covers the whole pipeline the release workflow runs. Without it, CI can be
-  # green while `wails build` is broken, and the breakage only surfaces when a
-  # tag is pushed — which is to say, when it is already a failed release.
+  # The files a release is made of, on every platform we ship. The full `wails
+  # build` and not a bare `go build`: the CLI regenerates the JS bindings and
+  # builds the frontend before compiling. It is the release's own workflow, so
+  # it cannot be broken while CI is green; and what it builds can be downloaded
+  # from the run, to try a pull request on a computer.
   build:
-    name: Build & test (${{ matrix.os }})
+    name: Build
+    uses: ./.github/workflows/build.yml
+
+  # Beside the build rather than after it: neither needs the other.
+  test:
+    name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # A test that hangs (on a pipe, a service, a lock) would otherwise hold the
     # runner for GitHub's default of six hours.
@@ -33,13 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            platform: linux/amd64
-          - os: windows-latest
-            platform: windows/amd64
-          - os: macos-latest
-            platform: darwin/universal
+        os: [ubuntu-24.04, windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,16 +50,6 @@ jobs:
           # From go.mod, so the toolchain has exactly one source of truth.
           go-version-file: go.mod
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          # Vite 8 requires ^20.19 || >=22.12. Pinning the major to 22 rather
-          # than 20 keeps that satisfied without depending on which 20.x the
-          # runner happens to resolve.
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         # Falls back to archive.ubuntu.com when the runner's mirror crawls (see
@@ -69,21 +57,13 @@ jobs:
         timeout-minutes: 15
         uses: ./.github/actions/linux-deps
 
-      - name: Install Wails CLI
-        # The version go.mod requires of wails/v2 (see the action), cached:
-        # what CI builds is checked, never shipped.
-        uses: ./.github/actions/wails-cli
-        with:
-          cache: "true"
-
-      - name: Build
+      # main.go embeds frontend/dist, which is gitignored; no test reads what is
+      # in it, and the build job compiles the real one.
+      - name: Placeholder for the embedded frontend
         shell: bash
-        env:
-          PLATFORM: ${{ matrix.platform }}
         run: |
-          tags=()
-          if [ "$RUNNER_OS" = "Linux" ]; then tags=(-tags webkit2_41); fi
-          wails build -platform "$PLATFORM" "${tags[@]}"
+          mkdir -p frontend/dist
+          echo '<!-- CI placeholder -->' > frontend/dist/index.html
 
       - name: Vet & test
         shell: bash
