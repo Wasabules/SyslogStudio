@@ -27,6 +27,13 @@ type source interface {
 	SavePreference(key, value string) error
 	QuitApplication()
 
+	GetAlertRules() []models.AlertRule
+	AddAlertRule(models.AlertRule) models.AlertRule
+	UpdateAlertRule(models.AlertRule) bool
+	DeleteAlertRule(id string) bool
+	GetAlertHistory() []models.AlertEvent
+	ClearAlertHistory()
+
 	GetMessages(models.FilterCriteria) []models.SyslogMessage
 	ClearMessages()
 	QueryMessages(models.QueryOptions) models.PagedResult
@@ -95,6 +102,7 @@ func (u *ui) reload(fresh bool) {
 		u.s.loaded, u.s.conflict, u.s.locked = true, conflict, locked
 		u.s.stats, u.s.interfaces = stats, interfaces
 		u.setStatus(status)
+		u.open(u.page) // What the page shows is another engine's too.
 	})
 	u.refreshStorage()
 }
@@ -143,6 +151,10 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:messages":
 		if batch, ok := eventData[[]models.SyslogMessage](name, data); ok {
 			u.box.post(func() { u.logs.receive(batch) })
+		}
+	case "syslog:alerts":
+		if events, ok := eventData[[]models.AlertEvent](name, data); ok {
+			u.box.post(func() { u.alerts.raised(events) })
 		}
 	case "syslog:queryProgress":
 		if p, ok := eventData[map[string]any](name, data); ok {

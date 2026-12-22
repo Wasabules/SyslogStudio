@@ -251,13 +251,18 @@ func (m *logMenus) line(p *logsPage) []menuAct {
 	if msg.AppName != "" {
 		acts = append(acts, narrow(u.tr.T("log.filterApp"), func(f *models.FilterCriteria) { f.AppName = msg.AppName }))
 	}
-	return append(acts,
+	acts = append(acts,
 		narrow(u.tr.T("log.filterSeverity"), func(f *models.FilterCriteria) { f.Severities = []int{int(msg.Severity)} }),
 		narrow(u.tr.T("log.around", "minutes", int(aroundLine/time.Minute)), func(f *models.FilterCriteria) {
 			// Whole minutes, as the boxes show them.
 			f.DateFrom = instant(msg.Timestamp.Add(-aroundLine).Truncate(time.Minute))
 			f.DateTo = instant(msg.Timestamp.Add(aroundLine + time.Minute).Truncate(time.Minute))
 		}))
+	return append(acts, line,
+		menuAct{kit.MenuItem{Label: u.tr.T("log.createAlert")}, func(C) {
+			u.open(pageAlerts)
+			u.alerts.write(ruleOf(msg))
+		}})
 }
 
 // displayed is a message as it is shown: itself, or in anonymous mode a copy

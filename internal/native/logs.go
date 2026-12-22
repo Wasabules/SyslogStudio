@@ -717,11 +717,7 @@ func (p *logsPage) drawCell(gtx C, row, col int) D {
 	case colSeverity:
 		return p.severity(gtx, m)
 	case colMessage:
-		// One line, however many the message has.
-		if i := strings.IndexAny(s, "\r\n"); i >= 0 {
-			s = strings.Join(strings.Fields(s), " ")
-		}
-		return th.Label(12, c.Text, s).Layout(gtx)
+		return th.Label(12, c.Text, oneLine(s)).Layout(gtx)
 	case colHostname:
 		return th.Label(12, c.Text, s).Layout(gtx)
 	case colApp:
@@ -734,6 +730,14 @@ func (p *logsPage) drawCell(gtx C, row, col int) D {
 		return th.Label(11, c.Muted, s).Layout(gtx)
 	}
 	return th.Label(11, c.TextLight, s).Layout(gtx)
+}
+
+// oneLine is a message on one line, however many it has.
+func oneLine(s string) string {
+	if strings.ContainsAny(s, "\r\n") {
+		return strings.Join(strings.Fields(s), " ")
+	}
+	return s
 }
 
 // severity is .severity-badge.
