@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"gioui.org/io/event"
@@ -39,6 +40,11 @@ type TableColumn struct {
 	Mono bool
 	// NoSort keeps its header from sorting the table.
 	NoSort bool
+	// Hidden keeps the column in the order and off the screen.
+	Hidden bool
+	// Resize gives its header an edge to drag; the page is told the width
+	// asked for, and gives it back as Width.
+	Resize bool
 }
 
 // TableModel is what a Table shows: Rows rows of Columns, row i known as
@@ -64,6 +70,18 @@ type TableModel struct {
 	// Tint, when set, washes a row in a colour of its own: what a
 	// comparison found in it. Selected or hovered, the row says so over it.
 	Tint func(row int) (color.NRGBA, bool)
+	// Ordered says the rows come in the order to show them: a page whose
+	// rows a database sorted, or that are too many to sort in a frame, reads
+	// Table.Sort and orders them itself. A header then goes from descending
+	// to ascending to unsorted, since the rows have an order of their own to
+	// come back to; and as rows come and go the ones on screen stay there.
+	Ordered bool
+	// Pad is the room at each side of a cell, 8 dp when it is 0.
+	Pad unit.Dp
+	// Heading, when set, says which rows are the heading of those under them,
+	// drawn whole by DrawHeading: they are pressed and never selected.
+	Heading     func(row int) bool
+	DrawHeading func(gtx C, row int) D
 }
 
 // TableEventKind is what happened in a Table.
@@ -77,15 +95,20 @@ const (
 	TableMoved                            // a column dragged to another place
 	TableHeaderMenu                       // a header pressed with the secondary button: its menu
 	TableKey                              // Return, Delete or Ctrl+C with the table focused
+	TableHeading                          // a heading pressed
+	TableResize                           // a header's edge being dragged: Width is where it is
+	TableResized                          // and let go
+	TableFit                              // a header's edge pressed twice: the column is to fit what it holds
 )
 
 // TableEvent says what happened and where: Row is the row of the model, Col
 // the column of the model, -1 where neither applies.
 type TableEvent struct {
-	Kind TableEventKind
-	Row  int
-	Col  int
-	Name key.Name
+	Kind  TableEventKind
+	Row   int
+	Col   int
+	Name  key.Name
+	Width unit.Dp
 }
 
 // TableSort is how a table is sorted: by which column of the model, which
@@ -133,6 +156,25 @@ type Table struct {
 	hbar    widget.Scrollbar
 	page    int // lines on screen, for Page Up and Page Down
 
+	// follow keeps the end in view; top is the key of the first row on
+	// screen when it was last drawn.
+	// held is following put off: a key went to a row, which the next to come
+	// would push away. Coming back to the end takes it up again.
+	follow  bool
+	held    bool
+	before  bool // whether the end was off screen a frame ago
+	top     any
+	heading func(int) bool
+	ordered bool
+
+	resize struct {
+		on      bool
+		col     int
+		width   unit.Dp
+		pressed time.Duration // when an edge was last pressed, for a second press
+		last    int           // which one
+	}
+
 	drag struct {
 		on     bool
 		col    int // the column of the model dragged
@@ -161,6 +203,9 @@ type tableRow struct {
 type tableHeader struct {
 	click widget.Clickable
 	drag  int
+	edge  int
+	// edgeX is where the edge's area starts in the table, as last drawn.
+	edgeX int
 }
 
 // laidRow is a line of the screen: a row of the model shown at place i, or
@@ -199,7 +244,15 @@ func (t *Table) header(col int) *tableHeader {
 
 // Follow keeps the newest rows in view as they are added at the end, unless
 // the list was scrolled away from them: a log, a ping.
-func (t *Table) Follow(on bool) { t.list.ScrollToEnd = on }
+func (t *Table) Follow(on bool) { t.follow = on }
+
+// AtEnd says whether the last row is on screen, which is when a table that
+// follows does.
+func (t *Table) AtEnd() bool { return !t.list.Position.BeforeEnd && !t.held }
+
+// ToEnd goes to the last row, ToTop to the first.
+func (t *Table) ToEnd() { t.held, t.list.Position.BeforeEnd = false, false }
+func (t *Table) ToTop() { t.list.Position = layout.Position{BeforeEnd: true} }
 
 // Order is the columns of the model in the order they are shown.
 func (t *Table) Order() []int { return slices.Clone(t.order) }
@@ -270,6 +323,9 @@ func (t *Table) Cursor() int {
 	return -1
 }
 
+// CursorKey is the key of the row the keys move from, nil for none.
+func (t *Table) CursorKey() any { return t.cursor }
+
 // Select makes the rows of these keys the selection, the first the cursor.
 func (t *Table) Select(keys ...any) {
 	t.selected = map[any]bool{}
@@ -289,7 +345,7 @@ func (t *Table) Forget() {
 	t.rows, t.laid, t.selected = nil, nil, nil
 	t.cursor, t.anchor = nil, nil
 	t.list.Position = layout.Position{}
-	t.scrollX = 0
+	t.scrollX, t.top = 0, nil
 	t.made = viewOf{}
 }
 
@@ -313,7 +369,7 @@ func (t *Table) Show(p int) {
 	case p < pos.First:
 		t.list.ScrollTo(p)
 	case pos.Count > 1 && p >= pos.First+pos.Count-1:
-		pos.First, pos.Offset = p-pos.Count+2, 0
+		pos.First, pos.Offset, pos.BeforeEnd = p-pos.Count+2, 0, true
 	}
 }
 
@@ -346,7 +402,9 @@ func (t *Table) pick(p int, mods key.Modifiers) {
 		}
 		t.selected = map[any]bool{}
 		for j := min(a, p); j <= max(a, p); j++ {
-			t.selected[t.keyOf(t.view[j])] = true
+			if !t.isHeading(j) {
+				t.selected[t.keyOf(t.view[j])] = true
+			}
 		}
 		t.cursor = k
 		return
@@ -361,6 +419,9 @@ func (t *Table) pick(p int, mods key.Modifiers) {
 	}
 	t.cursor, t.anchor = k, k
 }
+
+// isHeading says whether the row shown at p is a heading.
+func (t *Table) isHeading(p int) bool { return t.heading != nil && t.heading(t.view[p]) }
 
 // at is what is under x, in a line's coordinates: a column of the model, or
 // transposed, the place of an entry; -1 for nothing.
@@ -382,16 +443,19 @@ func (t *Table) at(x int) int {
 			return t.order[c]
 		}
 	}
-	if len(t.order) == 0 {
-		return -1
+	for _, c := range slices.Backward(t.order) {
+		if !t.column(c).Hidden {
+			return c
+		}
 	}
-	return t.order[len(t.order)-1]
+	return -1
 }
 
 // Update reads what was done since the last frame.
 func (t *Table) Update(gtx C) []TableEvent {
 	var out []TableEvent
 	for col, h := range t.headers {
+		out = t.updateEdge(gtx, col, h, out)
 		moved := false
 		for {
 			ev, ok := gtx.Event(pointer.Filter{Target: &h.drag, Kinds: pointer.Press | pointer.Drag | pointer.Release | pointer.Cancel})
@@ -432,10 +496,13 @@ func (t *Table) Update(gtx C) []TableEvent {
 			}
 		}
 		if h.click.Clicked(gtx) && !moved && !t.column(col).NoSort {
-			if t.Sort.On && t.Sort.Col == col {
+			switch same := t.Sort.On && t.Sort.Col == col; {
+			case t.ordered && same && !t.Sort.Desc:
+				t.Sort = TableSort{}
+			case same:
 				t.Sort.Desc = !t.Sort.Desc
-			} else {
-				t.Sort = TableSort{On: true, Col: col}
+			default:
+				t.Sort = TableSort{On: true, Col: col, Desc: t.ordered}
 			}
 			out = append(out, TableEvent{Kind: TableSorted, Row: -1, Col: col})
 		}
@@ -464,6 +531,10 @@ func (t *Table) Update(gtx C) []TableEvent {
 			if p < 0 || p >= len(t.view) {
 				continue
 			}
+			if !t.Transposed && t.isHeading(p) {
+				out = append(out, TableEvent{Kind: TableHeading, Row: t.view[p], Col: -1})
+				continue
+			}
 			kind := TableClick
 			if c.NumClicks > 1 && (!t.Transposed || p == t.lastClick) {
 				kind = TableDouble
@@ -487,7 +558,7 @@ func (t *Table) Update(gtx C) []TableEvent {
 			if t.Transposed {
 				p, col = col, l.i
 			}
-			if p < 0 || p >= len(t.view) {
+			if p < 0 || p >= len(t.view) || !t.Transposed && t.isHeading(p) {
 				continue
 			}
 			// A menu is about the selection, which takes the row first
@@ -539,8 +610,10 @@ func (t *Table) Update(gtx C) []TableEvent {
 			out = append(out, TableEvent{Kind: TableKey, Row: t.Cursor(), Col: -1, Name: e.Name})
 		case "A":
 			t.selected = map[any]bool{}
-			for _, r := range t.view {
-				t.selected[t.keyOf(r)] = true
+			for p, r := range t.view {
+				if !t.isHeading(p) {
+					t.selected[t.keyOf(r)] = true
+				}
 			}
 		default:
 			t.move(e.Name, e.Modifiers)
@@ -548,6 +621,48 @@ func (t *Table) Update(gtx C) []TableEvent {
 	}
 	return out
 }
+
+// updateEdge reads what was done with the edge of a column's header.
+func (t *Table) updateEdge(gtx C, col int, h *tableHeader, out []TableEvent) []TableEvent {
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: &h.edge, Kinds: pointer.Press | pointer.Drag | pointer.Release | pointer.Cancel})
+		if !ok {
+			return out
+		}
+		e, ok := ev.(pointer.Event)
+		p := t.Place(col)
+		if !ok || p < 0 || p >= len(t.edges) {
+			continue
+		}
+		switch e.Kind {
+		case pointer.Press:
+			if e.Buttons != pointer.ButtonPrimary {
+				continue
+			}
+			if t.resize.last == col+1 && e.Time-t.resize.pressed < doubleClick {
+				t.resize.last, t.resize.on = 0, false
+				out = append(out, TableEvent{Kind: TableFit, Row: -1, Col: col})
+				continue
+			}
+			t.resize.on, t.resize.col, t.resize.width = true, col, 0
+			t.resize.last, t.resize.pressed = col+1, e.Time
+		case pointer.Drag:
+			if t.resize.on && t.resize.col == col {
+				x := h.edgeX + int(e.Position.X) + t.scrollX - t.edges[p]
+				t.resize.width = max(0, gtx.Metric.PxToDp(x))
+				out = append(out, TableEvent{Kind: TableResize, Row: -1, Col: col, Width: t.resize.width})
+			}
+		default:
+			if t.resize.on && t.resize.col == col && t.resize.width > 0 {
+				out = append(out, TableEvent{Kind: TableResized, Row: -1, Col: col, Width: t.resize.width})
+			}
+			t.resize.on = false
+		}
+	}
+}
+
+// doubleClick is how soon a second press follows the first to be one of two.
+const doubleClick = 300 * time.Millisecond
 
 func (t *Table) column(col int) TableColumn {
 	if col >= 0 && col < len(t.cols) {
@@ -604,8 +719,29 @@ func (t *Table) move(name key.Name, mods key.Modifiers) {
 		p = 0
 	}
 	p = max(0, min(len(t.view)-1, p))
+	// Past the headings, the way the key goes; at the end of the rows, the
+	// other way, and nowhere when there is nothing but headings.
+	step := 1
+	if name == key.NameUpArrow || name == key.NameLeftArrow || name == key.NameEnd || name == key.NamePageUp {
+		step = -1
+	}
+	from := p
+	for p >= 0 && p < len(t.view) && t.isHeading(p) {
+		p += step
+	}
+	if p < 0 || p >= len(t.view) {
+		for p = from; p >= 0 && p < len(t.view) && t.isHeading(p); {
+			p -= step
+		}
+	}
+	if p < 0 || p >= len(t.view) {
+		return
+	}
 	t.pick(p, mods&key.ModShift)
 	t.Show(p)
+	// Walking a list is reading it, which the next row to come must not
+	// interrupt.
+	t.held = t.follow && p < len(t.view)-1
 }
 
 // matcher is how the webview reads its filter: a regular expression without
@@ -623,6 +759,24 @@ func matcher(query string) func(string) bool {
 	return func(s string) bool { return strings.Contains(strings.ToLower(s), lower) }
 }
 
+// stay keeps the first row on screen where it is as rows come and go before
+// it, or goes to the top when it is itself gone: in a buffer that lets its
+// oldest rows go, the lines being read would otherwise slide away.
+func (t *Table) stay() {
+	pos := &t.list.Position
+	if t.top == nil || t.follow && t.AtEnd() || pos.First == 0 && pos.Offset == 0 {
+		return
+	}
+	if pos.First < len(t.view) && t.keyOf(t.view[pos.First]) == t.top {
+		return
+	}
+	if p := t.place(t.top); p >= 0 {
+		pos.First = p
+	} else {
+		pos.First, pos.Offset = 0, 0
+	}
+}
+
 // refresh finds the rows the search keeps and sorts them, when what they
 // were made from changed.
 func (t *Table) refresh(m TableModel) {
@@ -632,6 +786,13 @@ func (t *Table) refresh(m TableModel) {
 	}
 	t.made = now
 	t.view = t.view[:0]
+	if m.Ordered {
+		for r := range m.Rows {
+			t.view = append(t.view, r)
+		}
+		t.stay()
+		return
+	}
 	match := matcher(now.query)
 	for r := 0; r < m.Rows; r++ {
 		if match == nil || t.matches(m, r, match) {
@@ -808,7 +969,7 @@ func (th *Theme) Table(t *Table, m TableModel) TableStyle {
 			t.order[i] = i
 		}
 	}
-	t.cols, t.keyOf = m.Columns, m.Key
+	t.cols, t.keyOf, t.heading, t.ordered = m.Columns, m.Key, m.Heading, m.Ordered
 	t.refresh(m)
 	return TableStyle{th: th, t: t, m: m}
 }
@@ -871,6 +1032,10 @@ func (s TableStyle) Layout(gtx C) D {
 			// The scroll bar is drawn over the lines rather than beside them:
 			// beside, it took its width from the lines and not from the
 			// headers, and the last column was cut by it.
+			//
+			// A list that follows is drawn from the bottom up: until there
+			// are more rows than room, it is not to.
+			t.list.ScrollToEnd = t.follow && !t.held && (t.list.Position.Count < n || t.list.Position.Length > gtx.Constraints.Max.Y)
 			body := material.List(s.th.mat, &t.list)
 			body.AnchorStrategy = material.Overlay
 			dims := body.Layout(gtx, n, func(gtx C, i int) D {
@@ -881,6 +1046,13 @@ func (s TableStyle) Layout(gtx C) D {
 				return s.line(gtx, laidRow{key: t.keyOf(t.view[i]), i: i})
 			})
 			t.page = t.list.Position.Count
+			if away := t.list.Position.BeforeEnd; away != t.before {
+				t.held, t.before = t.held && away, away
+			}
+			t.top = nil
+			if f := t.list.Position.First; !t.Transposed && f < len(t.view) {
+				t.top = t.keyOf(t.view[f])
+			}
 			// What is kept of the lines scrolled past goes, now and then.
 			if len(t.rows) > 4*len(t.laid)+256 {
 				kept := make(map[any]*tableRow, len(t.laid))
@@ -924,14 +1096,19 @@ func (s TableStyle) place(gtx C, width int) {
 	t.head = 0
 	total, grow := 0, float32(0)
 	for _, c := range t.order {
-		col := s.m.Columns[c]
-		total += gtx.Dp(col.Width)
-		grow += col.Grow
+		if col := s.m.Columns[c]; !col.Hidden {
+			total += gtx.Dp(col.Width)
+			grow += col.Grow
+		}
 	}
 	spare := max(0, width-total)
 	x, given := 0, 0
 	for _, c := range t.order {
 		col := s.m.Columns[c]
+		if col.Hidden {
+			t.edges = append(t.edges, x)
+			continue
+		}
 		w := gtx.Dp(col.Width)
 		if spare > 0 && col.Grow > 0 {
 			extra := min(int(float32(spare)*col.Grow/grow), spare-given)
@@ -944,7 +1121,7 @@ func (s TableStyle) place(gtx C, width int) {
 	if given < spare && grow > 0 {
 		// What rounding left goes to the last column that grows.
 		for p := len(t.order) - 1; p >= 0; p-- {
-			if s.m.Columns[t.order[p]].Grow > 0 {
+			if c := s.m.Columns[t.order[p]]; c.Grow > 0 && !c.Hidden {
 				for q := p + 1; q < len(t.edges); q++ {
 					t.edges[q] += spare - given
 				}
@@ -953,8 +1130,21 @@ func (s TableStyle) place(gtx C, width int) {
 		}
 	}
 	if grow == 0 && x < width {
-		t.edges[len(t.edges)-1] = width
+		// Whatever is last is drawn to the end.
+		for p := len(t.edges) - 1; p > 0; p-- {
+			t.edges[p] = width
+			if !s.m.Columns[t.order[p-1]].Hidden {
+				break
+			}
+		}
 	}
+}
+
+func (s TableStyle) pad() unit.Dp {
+	if s.m.Pad > 0 {
+		return s.m.Pad
+	}
+	return 8
 }
 
 // text draws a cell's text, or what the page draws there.
@@ -974,7 +1164,7 @@ func (s TableStyle) text(gtx C, row, col int) D {
 func (s TableStyle) title(gtx C, col int) D {
 	t, c := s.t, s.th.C
 	size := unit.Sp(s.th.TextSize - 2)
-	return layout.Inset{Left: 8, Right: 8, Top: 6, Bottom: 6}.Layout(gtx, func(gtx C) D {
+	return layout.Inset{Left: s.pad(), Right: s.pad(), Top: 6, Bottom: 6}.Layout(gtx, func(gtx C) D {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		align := text.Start
 		if s.m.Columns[col].End && !t.Transposed {
@@ -1037,6 +1227,9 @@ func (s TableStyle) across(gtx C, places, from int, at func(p int) (int, int), d
 	for p := range places {
 		x0, w := at(p)
 		x := from + x0 - s.t.scrollX
+		if w == 0 {
+			continue
+		}
 		if x >= width || x+w <= from {
 			continue
 		}
@@ -1108,6 +1301,9 @@ func (s TableStyle) headers(gtx C) D {
 		lead.Add(gtx.Ops)
 		paint.FillShape(gtx.Ops, c.Border, clip.Rect{Min: image.Pt(t.head-gtx.Dp(1), 0), Max: image.Pt(t.head, height)}.Op())
 	}
+	if !t.Transposed {
+		s.resizers(gtx, height)
+	}
 	// Where a column dragged would go.
 	if t.drag.on && t.drag.moving && !t.Transposed {
 		to, from := t.dropAt(t.drag.x), t.Place(t.drag.col)
@@ -1124,19 +1320,68 @@ func (s TableStyle) headers(gtx C) D {
 	return D{Size: whole}
 }
 
+// resizers draws the edges the columns are dragged wider by, over the headers:
+// a line, with room enough around it to be pressed.
+func (s TableStyle) resizers(gtx C, height int) {
+	t := s.t
+	for p, col := range t.order {
+		if c := s.m.Columns[col]; !c.Resize || c.Hidden {
+			continue
+		}
+		h := t.header(col)
+		x := t.edges[p+1] - t.scrollX
+		h.edgeX = x - gtx.Dp(4)
+		// The offset outside the area: positions are told from the area's.
+		off := op.Offset(image.Pt(h.edgeX, 0)).Push(gtx.Ops)
+		area := clip.Rect{Max: image.Pt(x+gtx.Dp(3)-h.edgeX, height)}.Push(gtx.Ops)
+		event.Op(gtx.Ops, &h.edge)
+		pointer.CursorColResize.Add(gtx.Ops)
+		area.Pop()
+		off.Pop()
+		line, inset := s.th.C.Border, height/4
+		if t.resize.on && t.resize.col == col {
+			line, inset = s.th.C.Accent, 0
+		}
+		paint.FillShape(gtx.Ops, line, clip.Rect{Min: image.Pt(x-gtx.Dp(1), inset), Max: image.Pt(x, height-inset)}.Op())
+	}
+}
+
+// headingLine is a heading across the whole table, which the columns'
+// scrolling leaves where it is.
+func (s TableStyle) headingLine(gtx C, st *tableRow, row int) D {
+	return st.click.Layout(gtx, func(gtx C) D {
+		gtx.Constraints.Min.X = gtx.Constraints.Max.X
+		m := op.Record(gtx.Ops)
+		dims := s.m.DrawHeading(gtx, row)
+		call := m.Stop()
+		size := image.Pt(gtx.Constraints.Max.X, dims.Size.Y)
+		paint.FillShape(gtx.Ops, s.th.C.Cell, clip.Rect{Max: size}.Op())
+		if st.click.Hovered() {
+			paint.FillShape(gtx.Ops, s.th.C.Hover(), clip.Rect{Max: size}.Op())
+		}
+		call.Add(gtx.Ops)
+		paint.FillShape(gtx.Ops, s.th.C.Border, clip.Rect{Min: image.Pt(0, size.Y-gtx.Dp(1)), Max: size}.Op())
+		pointer.CursorPointer.Add(gtx.Ops)
+		return D{Size: size}
+	})
+}
+
 // line is a line of the screen: a row of the model, or transposed, a column
 // of the model across every entry.
 func (s TableStyle) line(gtx C, l laidRow) D {
 	t, c := s.t, s.th.C
 	st := t.row(l.key)
 	t.laid = append(t.laid, l)
+	if !t.Transposed && t.isHeading(l.i) {
+		return s.headingLine(gtx, st, t.view[l.i])
+	}
 	width := gtx.Constraints.Max.X
 	return st.click.Layout(gtx, func(gtx C) D {
 		var cells []laidCell
 		var height int
 		var lead op.CallOp
 		pad := func(w layout.Widget) layout.Widget {
-			return func(gtx C) D { return layout.Inset{Left: 8, Right: 8, Top: 5, Bottom: 5}.Layout(gtx, w) }
+			return func(gtx C) D { return layout.Inset{Left: s.pad(), Right: s.pad(), Top: 5, Bottom: 5}.Layout(gtx, w) }
 		}
 		if t.Transposed {
 			col := l.i

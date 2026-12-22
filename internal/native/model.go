@@ -26,6 +26,14 @@ type source interface {
 	StopServer() error
 	SavePreference(key, value string) error
 	QuitApplication()
+
+	GetMessages(models.FilterCriteria) []models.SyslogMessage
+	ClearMessages()
+	QueryMessages(models.QueryOptions) models.PagedResult
+	QueryMessageGroups(filter models.FilterCriteria, field string) []models.GroupSummary
+	LookupAddress(address string) models.AddressInfo
+	ExportLogs(filter models.FilterCriteria, format, timezone string) (string, error)
+	ExportMessages(messages []models.SyslogMessage, format, timezone string) (string, error)
 }
 
 // state is what the window shows, all of it owned by the goroutine that draws:
@@ -71,14 +79,19 @@ func (m *mailbox) take() []func() {
 
 // reload asks the application for everything the window shows. It is what the
 // webview's page does when it loads, and when the window starts or stops
-// driving the system service.
-func (u *ui) reload() {
+// driving the system service; then, fresh, nothing received before counts.
+func (u *ui) reload(fresh bool) {
 	conflict := u.app.GetDataDirConflict()
 	locked := conflict == "" && u.app.IsEncryptionLocked()
 	status := u.app.GetServerStatus()
 	stats := u.app.GetStats()
 	interfaces := u.app.GetNetworkInterfaces()
+	var held []models.SyslogMessage
+	if conflict == "" && !locked {
+		held = u.app.GetMessages(models.FilterCriteria{})
+	}
 	u.box.post(func() {
+		u.logs.restart(held, fresh)
 		u.s.loaded, u.s.conflict, u.s.locked = true, conflict, locked
 		u.s.stats, u.s.interfaces = stats, interfaces
 		u.setStatus(status)
@@ -126,7 +139,22 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:storageReady":
 		go u.refreshStorage()
 	case "backend:changed":
-		go u.reload()
+		go u.reload(true)
+	case "syslog:messages":
+		if batch, ok := eventData[[]models.SyslogMessage](name, data); ok {
+			u.box.post(func() { u.logs.receive(batch) })
+		}
+	case "syslog:queryProgress":
+		if p, ok := eventData[map[string]any](name, data); ok {
+			u.box.post(func() { u.logs.progress(p) })
+		}
+	case "inbox:collected":
+		// The service's messages reached the history.
+		u.box.post(func() {
+			if u.logs.historyShown() {
+				u.logs.query(max(1, u.logs.hist.page))
+			}
+		})
 	}
 }
 

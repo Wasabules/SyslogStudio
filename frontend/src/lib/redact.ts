@@ -1,6 +1,10 @@
 // The stand-ins anonymous mode shows, and what they replace; the mode itself is
 // in anonymize.ts. Apart from it so that they can be tested: a store reads its
 // preference as it loads, which needs the application.
+//
+// The native window has its own copy, in Go (internal/native/anonymize), so
+// that a line reads the same in both: change the two together. Both are held to
+// its testdata/cases.json and to tests/own-host.json.
 
 // One map per category, so the same host keeps the same stand-in whether it
 // came from the hostname column or from inside a message body.

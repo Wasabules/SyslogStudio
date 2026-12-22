@@ -31,8 +31,10 @@ what it found and part of what it built. Each step is a pull request, ticked her
 - [x] **3. The native window's base.** `SyslogStudio ui`: the components (`internal/native/kit`), the eight
   languages, the listeners' controls, the sidebar and the status bar, over pages that say they are not drawn yet. The
   webview stays the window SyslogStudio opens. A build without Wails in CI (`-tags nowebview`).
-- [ ] **4. The log, live and history.** The table gains what SnmpLens's lacks: columns resized, rows grouped, a sort
-  left to SQLite. Tried by a person under a sustained flow and on a large database before going on.
+- [x] **4. The log, live and history.** The table gains what SnmpLens's lacks: columns resized, rows grouped, a sort
+  left to SQLite. The search is `internal/search`'s, called directly. Tried by a person under a sustained flow and on a
+  large database before going on. Left to step 5, with the pages they open: a message's "create an alert" and "how
+  this device is read", and the import.
 - [ ] **5. The other pages**, in five pull requests: statistics and alerts; routing and the simulator; settings,
   sources and retention; TLS, encryption and unlocking; backups, import, the service and updates.
 - [ ] **6. The window and the system**: tray, hidden start, closing, single instance, notifications. Gio cannot hide

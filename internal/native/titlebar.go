@@ -13,31 +13,92 @@ import (
 	"gioui.org/op/paint"
 )
 
-const titleBarHeight = 32 // dp
+// headerHeight is the header's while its controls fit one row.
+const headerHeight = 48 // dp
 
-// titleBar is the window's own, drawn where the platform draws none (loop
-// says when): the name, a stretch that moves the window, and its buttons. A
-// webview's window never needed one; GTK decorates it.
-func (u *ui) titleBar(gtx C) D {
-	if u.deco == nil {
-		return D{}
-	}
+// header is the window's top: the name, the listeners' controls when there is
+// an application to control, and the window's own buttons where the platform
+// draws none (loop says when). One bar for the three, as SnmpLens has it: a
+// title bar over the controls would cost the list a row.
+//
+// What is not a control moves the window. The controls that do not fit go to a
+// second row, so there is always some of it left at the right.
+func (u *ui) header(gtx C, controls bool) D {
 	c := u.th.C
-	size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(titleBarHeight))
-	paint.FillShape(gtx.Ops, c.Cell, clip.Rect{Max: size}.Op())
-	paint.FillShape(gtx.Ops, c.Border, clip.Rect{Min: image.Pt(0, size.Y-gtx.Dp(1)), Max: size}.Op())
-	gtx.Constraints = layout.Exact(size)
-	return layout.Flex{}.Layout(gtx,
-		layout.Flexed(1, func(gtx C) D {
-			return u.deco.LayoutMove(gtx, func(gtx C) D {
-				return layout.W.Layout(gtx, func(gtx C) D {
-					// A label draws at the top of the height it is given.
-					gtx.Constraints.Min = image.Point{}
-					return layout.Inset{Left: 14}.Layout(gtx, u.th.Label(12, c.TextLight, title).Bold().Layout)
-				})
-			})
-		}),
-		layout.Rigid(u.windowButtons),
+	width, row := gtx.Constraints.Max.X, gtx.Dp(headerHeight)
+	move := func(gtx C, w layout.Widget) D {
+		if u.deco == nil {
+			return w(gtx)
+		}
+		return u.deco.LayoutMove(gtx, w)
+	}
+	loose := func(w int) C {
+		g := gtx
+		g.Constraints = layout.Constraints{Max: image.Pt(max(w, 0), gtx.Constraints.Max.Y)}
+		return g
+	}
+
+	m := op.Record(gtx.Ops)
+	brand := u.brand(loose(width))
+	brandCall := m.Stop()
+	buttons, buttonsCall := D{}, op.CallOp{}
+	if u.deco != nil {
+		m = op.Record(gtx.Ops)
+		g := loose(width)
+		g.Constraints.Max.Y = row
+		buttons = u.windowButtons(g)
+		buttonsCall = m.Stop()
+	}
+
+	edge, gap := gtx.Dp(12), gtx.Dp(16)
+	from := edge + brand.Size.X + gap
+	to := width - buttons.Size.X - gtx.Dp(28)
+	height, end := row, from
+	var body D
+	var bodyCall op.CallOp
+	if controls {
+		m = op.Record(gtx.Ops)
+		body = u.serverControls(loose(to - from))
+		bodyCall = m.Stop()
+		height = max(row, body.Size.Y+gtx.Dp(14))
+		end = from + body.Size.X
+	}
+
+	paint.FillShape(gtx.Ops, c.Cell, clip.Rect{Max: image.Pt(width, height)}.Op())
+	paint.FillShape(gtx.Ops, c.Border, clip.Rect{Min: image.Pt(0, height-gtx.Dp(1)), Max: image.Pt(width, height)}.Op())
+	for _, span := range [][2]int{{0, from}, {end, width - buttons.Size.X}} {
+		at := op.Offset(image.Pt(span[0], 0)).Push(gtx.Ops)
+		g := gtx
+		g.Constraints = layout.Exact(image.Pt(max(span[1]-span[0], 0), height))
+		move(g, func(gtx C) D { return D{Size: gtx.Constraints.Max} })
+		at.Pop()
+	}
+	place := func(call op.CallOp, x, y int) {
+		at := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
+		call.Add(gtx.Ops)
+		at.Pop()
+	}
+	place(brandCall, edge, (row-brand.Size.Y)/2)
+	if controls {
+		place(bodyCall, from, (height-body.Size.Y)/2)
+	}
+	if u.deco != nil {
+		place(buttonsCall, width-buttons.Size.X, 0)
+	}
+	return D{Size: image.Pt(width, height)}
+}
+
+// brand is what the title bar said: which application this is, with the lamp
+// that says whether it receives.
+func (u *ui) brand(gtx C) D {
+	col := u.th.C.Inactive
+	if u.s.status.Running {
+		col = u.th.C.Good
+	}
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx C) D { return lamp(gtx, col, 9) }),
+		layout.Rigid(layout.Spacer{Width: 8}.Layout),
+		layout.Rigid(u.th.Label(14, u.th.C.Text, title).Bold().Layout),
 	)
 }
 
