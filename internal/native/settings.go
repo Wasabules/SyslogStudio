@@ -161,10 +161,10 @@ func (p *generalPane) enter(u *ui) {
 		closing string
 		update  models.UpdateConfig
 	}
+	p.window.enter(u) // First: the page is drawn once the next is known.
 	read(u, func() answer { return answer{u.app.GetCloseAction(), u.app.GetUpdateConfig()} }, func(a answer) {
 		p.closing, p.update, p.loaded = a.closing, a.update, true
 	})
-	p.window.enter(u)
 }
 
 // systemZone is the machine's zone as IANA names it, or its abbreviation where

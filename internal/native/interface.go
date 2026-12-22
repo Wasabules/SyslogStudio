@@ -21,7 +21,7 @@ type interfaceChoice struct {
 }
 
 func (c *interfaceChoice) enter(u *ui) {
-	ask(u, u.app.GetInterface, func(is app.InterfaceChoice) { c.is = is })
+	read(u, u.app.GetInterface, func(is app.InterfaceChoice) { c.is = is })
 }
 
 func (c *interfaceChoice) parts(u *ui, f *form) []layout.Widget {
