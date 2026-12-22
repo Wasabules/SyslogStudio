@@ -129,6 +129,16 @@ func (p *agentPane) parts(gtx C, u *ui) []layout.Widget {
 	if !st.Masked {
 		parts = append(parts, u.note(kit.StateWarn, t("native.agent.privacy")))
 	}
+	parts = append(parts, layout.Spacer{Height: 6}.Layout, u.heading(t("native.assistant.title")), u.hint(t("native.assistant.about")))
+	if u.assist.found {
+		parts = append(parts, line(0, f.small(u, "assistant", kit.Secondary, t("native.assistant.openIt"), false, func() {
+			u.settings.shut(u)
+			u.assist.open = false
+			u.toggleAssistant()
+		})))
+	} else {
+		parts = append(parts, u.note(kit.StateValue, t("native.assistant.needs")))
+	}
 	parts = append(parts, layout.Spacer{Height: 6}.Layout, u.heading(t("native.agent.connectTitle")), u.hint(t("native.agent.programsHint")))
 	parts = append(parts, p.programParts(u)...)
 	parts = append(parts, layout.Spacer{Height: 6}.Layout, u.heading(t("native.agent.byHand")),

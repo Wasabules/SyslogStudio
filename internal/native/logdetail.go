@@ -169,7 +169,7 @@ func (d *logDetail) layout(gtx C, p *logsPage) D {
 	}
 	c, th, tr := p.u.th.C, p.u.th, p.u.tr
 	// The list keeps room to be read, whatever the window became.
-	room := gtx.Metric.PxToDp(p.u.th.Window().X) - leftBesideDetail
+	room := gtx.Metric.PxToDp(p.u.th.Window().X) - leftBesideDetail - p.u.assist.beside(gtx)
 	d.splitter.drawn = max(minDetail, min(d.width, room))
 	size := image.Pt(min(gtx.Dp(d.splitter.drawn), gtx.Constraints.Max.X), gtx.Constraints.Max.Y)
 	defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()

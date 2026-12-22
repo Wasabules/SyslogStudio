@@ -1113,6 +1113,31 @@
       "ok": "Respondida",
       "error": "Fallida",
       "refused": "Rechazada"
+    },
+    "assistant": {
+      "title": "Asistente",
+      "open": "Asistente (Ctrl+I)",
+      "ask": "Preguntar al asistente",
+      "explain": "Explícame esto: ¿qué significa y hay algo que hacer?",
+      "about": "Un panel junto a los mensajes donde hacer sus preguntas. Ejecuta el Claude Code instalado en este equipo, conectado con su propia cuenta, con las herramientas de SyslogStudio y ninguna suya, y solo puede leer. Sigue el acceso configurado arriba.",
+      "needs": "No se ha encontrado Claude Code en este equipo. El asistente aparece cuando esté instalado y se reinicie SyslogStudio.",
+      "openIt": "Abrir el asistente",
+      "fresh": "Nueva conversación",
+      "intro": "Pregunte por lo que dice su red. El asistente busca y cuenta los mensajes, y ve los equipos, las alertas y el enrutamiento. No cambia nada.",
+      "runs": "Ejecuta {name}, instalado en este equipo y conectado con su propia cuenta, con las herramientas de SyslogStudio y ninguna suya. Sus preguntas y los mensajes que lee se envían a su servicio. La conversación no se guarda.",
+      "ready1": "¿Qué requiere mi atención en las últimas 24 horas?",
+      "ready2": "¿Qué equipos envían más errores, y por qué?",
+      "ready3": "¿Qué equipos se han quedado en silencio?",
+      "ready4": "¿Qué ha cambiado desde ayer?",
+      "placeholder": "Haga una pregunta…",
+      "thinking": "Pensando…",
+      "starting": "Iniciando {name}…",
+      "stopped": "Detenido.",
+      "accessOff": "Los agentes de IA aún no pueden leer SyslogStudio: active primero el acceso.",
+      "openAccess": "Abrir Ajustes › Agente de IA",
+      "signedOut": "Nadie ha iniciado sesión en {name}: ejecútelo una vez en un terminal, inicie sesión y vuelva a preguntar.",
+      "otherTools": "Esta versión de {name} conservó herramientas propias. SyslogStudio terminó la sesión: el asistente solo puede tener las de SyslogStudio.",
+      "noServer": "{name} no pudo iniciar el servidor de SyslogStudio."
     }
   }
 }

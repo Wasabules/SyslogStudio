@@ -866,6 +866,22 @@ an [encrypted database](#encryption), it also has to be unlocked, and the window
 alone cannot read what it sealed. A headless receiver answers for its own `--data-dir`:
 `SyslogStudio mcp --data-dir DIR`, once `DIR/agent.json` holds `{"enabled": true}`.
 
+### The assistant
+
+With Claude Code installed on the computer, the sidebar has an **Assistant** button (`Ctrl+I`,
+`Cmd+I` on a Mac). It opens a panel beside the messages where you ask your questions, in your
+language. Each search it makes is shown above its answer.
+
+It runs your own Claude Code, signed in with your own account, whose usage it counts towards. It has
+SyslogStudio's tools and none of its own: it reads neither your files nor the web, and cannot run a
+command. It follows the access set above, so allow it first.
+
+To ask about messages, select them, right-click and choose **Ask the assistant**. They are attached
+to the question, and leave only when you send it. If the names are replaced with stand-ins, those in
+your question are too, as far as they can be recognised, and you read the real ones in the answer.
+
+The conversation is not kept: it is gone with **New conversation**, or when SyslogStudio is closed.
+
 ### What it asked
 
 The last calls are listed under **Recent calls**: when, by which program, what was asked, and

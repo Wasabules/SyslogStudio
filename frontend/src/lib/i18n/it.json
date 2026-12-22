@@ -1113,6 +1113,31 @@
       "ok": "Risposta",
       "error": "Non riuscita",
       "refused": "Rifiutata"
+    },
+    "assistant": {
+      "title": "Assistente",
+      "open": "Assistente (Ctrl+I)",
+      "ask": "Chiedi all’assistente",
+      "explain": "Spiegami questo: che cosa significa, e c’è qualcosa da fare?",
+      "about": "Un pannello accanto ai messaggi in cui porre le domande. Esegue il Claude Code installato su questo computer, connesso con il tuo account, con gli strumenti di SyslogStudio e nessuno dei suoi, e può solo leggere. Segue l’accesso impostato sopra.",
+      "needs": "Claude Code non è stato trovato su questo computer. L’assistente compare una volta installato e riavviato SyslogStudio.",
+      "openIt": "Apri l’assistente",
+      "fresh": "Nuova conversazione",
+      "intro": "Chiedi che cosa dice la tua rete. L’assistente cerca e conta i messaggi, e vede i dispositivi, gli avvisi e l’instradamento. Non modifica nulla.",
+      "runs": "Esegue {name}, installato su questo computer e connesso con il tuo account, con gli strumenti di SyslogStudio e nessuno dei suoi. Le tue domande e i messaggi che legge vengono inviati al suo servizio. La conversazione non viene conservata.",
+      "ready1": "Che cosa richiede la mia attenzione nelle ultime 24 ore?",
+      "ready2": "Quali dispositivi inviano più errori, e perché?",
+      "ready3": "Quali dispositivi sono diventati silenziosi?",
+      "ready4": "Che cosa è cambiato da ieri?",
+      "placeholder": "Fai una domanda…",
+      "thinking": "Sto pensando…",
+      "starting": "Avvio di {name}…",
+      "stopped": "Interrotto.",
+      "accessOff": "Gli agenti IA non possono ancora leggere SyslogStudio: attiva prima l’accesso.",
+      "openAccess": "Apri Impostazioni › Agente IA",
+      "signedOut": "Nessuno ha effettuato l’accesso a {name}: eseguilo una volta in un terminale, accedi, poi ripeti la domanda.",
+      "otherTools": "Questa versione di {name} ha mantenuto strumenti propri. SyslogStudio ha chiuso la sessione: l’assistente può avere solo quelli di SyslogStudio.",
+      "noServer": "{name} non è riuscito ad avviare il server di SyslogStudio."
     }
   }
 }

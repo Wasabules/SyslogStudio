@@ -1113,6 +1113,31 @@
       "ok": "Beantwortet",
       "error": "Fehlgeschlagen",
       "refused": "Abgelehnt"
+    },
+    "assistant": {
+      "title": "Assistent",
+      "open": "Assistent (Strg+I)",
+      "ask": "Den Assistenten fragen",
+      "explain": "Erkläre mir das: Was bedeutet es, und ist etwas zu tun?",
+      "about": "Ein Bereich neben den Nachrichten für Ihre Fragen. Er führt das auf diesem Computer installierte Claude Code aus, mit Ihrem eigenen Konto angemeldet, mit den Werkzeugen von SyslogStudio und keinen eigenen, und kann nur lesen. Es gilt der oben eingestellte Zugriff.",
+      "needs": "Claude Code wurde auf diesem Computer nicht gefunden. Der Assistent erscheint, sobald es installiert und SyslogStudio neu gestartet ist.",
+      "openIt": "Assistenten öffnen",
+      "fresh": "Neue Unterhaltung",
+      "intro": "Fragen Sie, was Ihr Netzwerk meldet. Der Assistent durchsucht und zählt die Nachrichten und sieht die Geräte, die Alarme und die Weiterleitung. Er ändert nichts.",
+      "runs": "Er führt {name} aus, auf diesem Computer installiert und mit Ihrem eigenen Konto angemeldet, mit den Werkzeugen von SyslogStudio und keinen eigenen. Ihre Fragen und die gelesenen Nachrichten gehen an dessen Dienst. Die Unterhaltung wird nicht gespeichert.",
+      "ready1": "Was erfordert in den letzten 24 Stunden meine Aufmerksamkeit?",
+      "ready2": "Welche Geräte senden die meisten Fehler, und warum?",
+      "ready3": "Welche Geräte sind verstummt?",
+      "ready4": "Was hat sich seit gestern geändert?",
+      "placeholder": "Eine Frage stellen…",
+      "thinking": "Denkt nach…",
+      "starting": "{name} wird gestartet…",
+      "stopped": "Angehalten.",
+      "accessOff": "KI-Agenten dürfen SyslogStudio noch nicht lesen: Schalten Sie zuerst den Zugriff ein.",
+      "openAccess": "Einstellungen › KI-Agent öffnen",
+      "signedOut": "Niemand ist bei {name} angemeldet: Starten Sie es einmal in einem Terminal, melden Sie sich an und fragen Sie erneut.",
+      "otherTools": "Diese Version von {name} hat eigene Werkzeuge behalten. SyslogStudio hat die Sitzung beendet: Der Assistent darf nur die von SyslogStudio haben.",
+      "noServer": "{name} konnte den Server von SyslogStudio nicht starten."
     }
   }
 }

@@ -1113,6 +1113,31 @@
       "ok": "Answered",
       "error": "Failed",
       "refused": "Refused"
+    },
+    "assistant": {
+      "title": "Assistant",
+      "open": "Assistant (Ctrl+I)",
+      "ask": "Ask the assistant",
+      "explain": "Explain this to me: what does it mean, and is there something to do?",
+      "about": "A panel beside the messages where you ask your questions. It runs the Claude Code installed on this computer, signed in with your own account, with the tools of SyslogStudio and none of its own, and it can only read. It follows the access above.",
+      "needs": "Claude Code was not found on this computer. The assistant appears once it is installed and SyslogStudio started again.",
+      "openIt": "Open the assistant",
+      "fresh": "New conversation",
+      "intro": "Ask about what your network says. The assistant searches and counts the messages, and sees the devices, the alerts and the routing. It changes nothing.",
+      "runs": "It runs {name}, installed on this computer and signed in with your own account, with SyslogStudio's tools and none of its own. Your questions and the messages it reads go to its service. The conversation is not kept.",
+      "ready1": "What needs my attention over the last 24 hours?",
+      "ready2": "Which devices send the most errors, and why?",
+      "ready3": "Which devices have gone silent?",
+      "ready4": "What changed since yesterday?",
+      "placeholder": "Ask a question…",
+      "thinking": "Thinking…",
+      "starting": "Starting {name}…",
+      "stopped": "Stopped.",
+      "accessOff": "AI agents may not read SyslogStudio yet: switch the access on first.",
+      "openAccess": "Open Settings › AI agent",
+      "signedOut": "Nobody is signed in to {name}: run it once in a terminal, sign in, then ask again.",
+      "otherTools": "This version of {name} kept tools of its own. SyslogStudio ended the session: the assistant may only have SyslogStudio's.",
+      "noServer": "{name} could not start SyslogStudio's server."
     }
   }
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"runtime"
 
+	"SyslogStudio/internal/agent"
 	"SyslogStudio/internal/tray"
 	"SyslogStudio/internal/windowpref"
 )
@@ -40,7 +41,7 @@ func New(opts Options) (*App, *Lifecycle) {
 	if runtime.GOOS == "windows" {
 		icon = opts.TrayICO
 	}
-	return a, &Lifecycle{a: a, trayIcon: icon, started: make(chan struct{}), release: func() {}, stopAgents: func() {}}
+	return a, &Lifecycle{a: a, trayIcon: icon, started: make(chan struct{}), release: func() {}, agents: a.answerer(), stopAgents: func() {}}
 }
 
 // Lifecycle is the application as the window running it sees it: started in
@@ -51,7 +52,8 @@ type Lifecycle struct {
 	// started is closed once the application has a window to show.
 	started chan struct{}
 	release func()
-	// stopAgents ends the answers to AI agents.
+	// agents answers AI agents, until stopAgents.
+	agents     *agent.Answerer
 	stopAgents func()
 }
 
@@ -81,7 +83,7 @@ func (l *Lifecycle) StartHidden() bool {
 // as long as it runs.
 func (l *Lifecycle) Start(ctx context.Context, desk Desktop) {
 	l.a.startup(ctx, desk)
-	l.stopAgents = l.a.answerAgents()
+	l.stopAgents = l.answerAgents()
 	close(l.started)
 
 	// Started after startup so the callbacks have a window to act on, and so a

@@ -262,6 +262,15 @@ func (m *logMenus) line(p *logsPage) []menuAct {
 	if msg.Protocol != "file" { // An imported line came from no device.
 		acts = append(acts, menuAct{kit.MenuItem{Label: u.tr.T("log.readDevice")}, func(C) { u.readDevice(msg) }})
 	}
+	if u.assist.found {
+		acts = append(acts, menuAct{kit.MenuItem{Label: u.tr.T("native.assistant.ask"), Icon: "message-square"}, func(C) {
+			if msgs := p.picked(); len(msgs) > 1 {
+				u.askAbout(msgs)
+				return
+			}
+			u.askAbout([]*models.SyslogMessage{msg})
+		}})
+	}
 	return append(acts,
 		menuAct{kit.MenuItem{Label: u.tr.T("log.createAlert")}, func(C) {
 			u.open(pageAlerts)

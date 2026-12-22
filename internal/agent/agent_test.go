@@ -324,3 +324,22 @@ func TestAQuestionCrossesTheChannel(t *testing.T) {
 		}
 	}
 }
+
+// A person who knows the devices writes their real names, and reads them.
+func TestNamesAreHiddenFromTheAgentAndGivenBack(t *testing.T) {
+	b := newBench(t, someMessages()...)
+	b.allow(Access{Enabled: true, Masked: true})
+	name := must[Messages](b, ToolSearch, `{"limit":1}`).Messages[0].Host
+	hidden := b.Hide("why did core-sw lose 10.20.0.9, and what of new_host-7? host=new_host-7", "new_host-7")
+	for _, real := range []string{"core-sw", "10.20.", "new_host"} {
+		if strings.Contains(hidden, real) {
+			t.Errorf("%s is sent: %q", real, hidden)
+		}
+	}
+	if !strings.Contains(hidden, name) {
+		t.Errorf("%s has another name in the question: %q", name, hidden)
+	}
+	if got := b.Reveal("Look at " + name + "."); got != "Look at core-sw." {
+		t.Errorf("read back: %q", got)
+	}
+}
