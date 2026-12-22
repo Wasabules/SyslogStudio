@@ -41,7 +41,7 @@ func (c *interfaceChoice) parts(u *ui, f *form) []layout.Widget {
 		u.labelled(t("interface.title"), taken(pick(f, u, "window", &c.is.Window,
 			[]string{string(windowpref.Native), string(windowpref.WebView)}, []string{t("interface.native"), t("interface.classic")}, 320),
 			&c.is.Window, func(w string) {
-				u.do(func() error { return u.app.SetInterface(w) }, func(err error) {
+				u.save(func() error { return u.app.SetInterface(w) }, func(err error) {
 					if err != nil {
 						u.say(err.Error(), kit.StateBad)
 					}
@@ -59,14 +59,15 @@ func (c *interfaceChoice) parts(u *ui, f *form) []layout.Widget {
 // comes after it.
 func (c *interfaceChoice) restart(u *ui) {
 	c.leaving = true
-	go func() {
+	// After the choice itself, which may still be on its way.
+	u.saves.add(func() {
 		if err := u.app.RestartInterface(); err != nil {
 			u.box.post(func() {
 				c.leaving = false
 				u.say(u.tr.T("interface.restartFailed", "error", err.Error()), kit.StateBad)
 			})
 		}
-	}()
+	})
 }
 
 // report opens the issue form in the browser.
@@ -100,7 +101,7 @@ func (d *welcomeDialog) layout(gtx C, u *ui) {
 	// Read once, whatever was answered.
 	done := func() {
 		d.open = false
-		u.do(u.app.SetInterfaceWelcomed, nil)
+		u.save(u.app.SetInterfaceWelcomed, nil)
 	}
 	closed := u.modal(gtx, &d.dlg, t("interface.welcomeTitle"), 560, &d.list, []layout.Widget{
 		u.para(t("interface.welcomeBody")),
@@ -108,7 +109,7 @@ func (d *welcomeDialog) layout(gtx C, u *ui) {
 	}, atRight(line(8,
 		d.f.big(u, "report", kit.Tertiary, t("interface.report"), false, func() { u.report(d.choice.is) }),
 		orNil(d.choice.is.Webview, d.f.big(u, "classic", kit.Tertiary, t("interface.welcomeClassic"), d.choice.leaving, func() {
-			u.do(func() error {
+			u.save(func() error {
 				if err := u.app.SetInterfaceWelcomed(); err != nil {
 					return err
 				}
