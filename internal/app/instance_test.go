@@ -1,6 +1,9 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,7 +13,18 @@ import (
 // A second launch shows the window there is and ends; one at sign-in ends
 // without a word; once the first has gone, the next is the first.
 func TestASecondLaunchShowsTheFirstWindow(t *testing.T) {
-	dir := t.TempDir()
+	t.Run("short", func(t *testing.T) { secondLaunch(t, t.TempDir()) })
+	// A socket's path has a limit that a directory's has not.
+	t.Run("long", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), strings.Repeat("d", 120))
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		secondLaunch(t, dir)
+	})
+}
+
+func secondLaunch(t *testing.T, dir string) {
 	shown := make(chan struct{}, 4)
 	show := func() { shown <- struct{}{} }
 	release, first := claimWindow(dir, false, time.Second, show)
