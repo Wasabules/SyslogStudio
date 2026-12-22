@@ -240,12 +240,7 @@ func replaceGroups(re *regexp.Regexp, s string, repl func(groups []string) strin
 // "host-02" searches for the host it was shown under that name. A name that
 // was never given is left as it is.
 func (m *Mapping) Real(s string) string {
-	back := map[string]string{}
-	for _, given := range []map[string]string{m.host, m.ipv4, m.ipv6, m.user, m.domain, m.mac, m.email} {
-		for real, fake := range given {
-			back[fake] = real
-		}
-	}
+	back := m.back()
 	return standIn.ReplaceAllStringFunc(s, func(w string) string {
 		if real, ok := back[strings.ToLower(w)]; ok {
 			return real
@@ -253,6 +248,32 @@ func (m *Mapping) Real(s string) string {
 		return w
 	})
 }
+
+func (m *Mapping) back() map[string]string {
+	back := map[string]string{}
+	for _, given := range []map[string]string{m.host, m.ipv4, m.ipv6, m.user, m.domain, m.mac, m.email} {
+		for real, fake := range given {
+			back[fake] = real
+		}
+	}
+	return back
+}
+
+// RealPattern is Real for a regular expression, where an address may have its
+// dots escaped, and where the real name must not be read as an expression.
+func (m *Mapping) RealPattern(s string) string {
+	back := m.back()
+	return standInPattern.ReplaceAllStringFunc(s, func(w string) string {
+		if real, ok := back[strings.ToLower(strings.ReplaceAll(w, `\.`, "."))]; ok {
+			return regexp.QuoteMeta(real)
+		}
+		return w
+	})
+}
+
+// standInPattern also takes the escapes of one letter, to pass over them: the
+// "b" of \b is not the start of the name after it.
+var standInPattern = regexp.MustCompile(`\\[A-Za-z]|[0-9A-Za-z](?:[0-9A-Za-z_.:@\-]|\\\.)*[0-9A-Za-z]`)
 
 // Known is s with the hosts and users that already have a stand-in replaced,
 // wherever they are written: on its own, "core-sw" looks like any other word.

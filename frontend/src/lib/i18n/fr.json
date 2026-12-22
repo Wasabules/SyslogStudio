@@ -1123,7 +1123,7 @@
       "needs": "Claude Code n’a pas été trouvé sur cet ordinateur. L’assistant apparaît une fois qu’il est installé et SyslogStudio redémarré.",
       "openIt": "Ouvrir l’assistant",
       "fresh": "Nouvelle conversation",
-      "intro": "Posez vos questions sur ce que dit votre réseau. L’assistant cherche et compte dans les messages, et voit les équipements, les alertes et le routage. Il ne modifie rien.",
+      "intro": "Posez vos questions sur ce que dit votre réseau. L’assistant cherche et compte dans les messages, et voit les équipements, les alertes et le routage. Il peut préparer une règle ou un filtre, et ne modifie rien sans votre accord.",
       "runs": "Il fait tourner {name}, installé sur cet ordinateur et connecté à votre propre compte, avec les outils de SyslogStudio et aucun des siens. Vos questions et les messages qu’il lit sont envoyés à son service. La conversation n’est pas conservée.",
       "ready1": "Qu’est-ce qui demande mon attention ces dernières 24 heures ?",
       "ready2": "Quels équipements envoient le plus d’erreurs, et pourquoi ?",
@@ -1137,7 +1137,25 @@
       "openAccess": "Ouvrir Paramètres › Agent IA",
       "signedOut": "Personne n’est connecté à {name} : lancez-le une fois dans un terminal, connectez-vous, puis reposez la question.",
       "otherTools": "Cette version de {name} a gardé des outils à elle. SyslogStudio a mis fin à la session : l’assistant ne doit avoir que ceux de SyslogStudio.",
-      "noServer": "{name} n’a pas pu démarrer le serveur de SyslogStudio."
+      "noServer": "{name} n’a pas pu démarrer le serveur de SyslogStudio.",
+      "proposal": {
+        "newAlert": "Nouvelle règle d’alerte : {name}",
+        "newSource": "Nouvelle règle de source : {name}",
+        "newRoute": "Nouvelle règle de routage : {name}",
+        "newFilter": "Filtre enregistré : {name}",
+        "tried": "Derniers messages examinés : {looked}. Elle en retient {matched}.",
+        "kept": "Messages de l’historique qu’il retient : {count}.",
+        "everyMessage": "Tous les messages",
+        "regex": "(expression régulière)",
+        "add": "Ajouter",
+        "keep": "Enregistrer",
+        "review": "Ouvrir dans le formulaire",
+        "show": "Afficher dans les journaux",
+        "decline": "Non merci",
+        "added": "Ajoutée.",
+        "opened": "Ouverte dans le formulaire.",
+        "declined": "Proposition refusée."
+      }
     }
   }
 }

@@ -880,6 +880,12 @@ To ask about messages, select them, right-click and choose **Ask the assistant**
 to the question, and leave only when you send it. If the names are replaced with stand-ins, those in
 your question are too, as far as they can be recognised, and you read the real ones in the answer.
 
+You can also ask it to **prepare a rule**: "alert me when a port of core-sw goes down", "these messages
+are read wrong, fix it", "send the errors to the SOC". It tries the rule on your latest messages and
+shows it in a card: an alert rule, a source rule, a routing rule or a saved filter. Read what the card
+says, then **Add** it, **Open in the form** to change it first, or decline. Nothing is added before you
+press the button. It proposes new rules only, and sends messages only to destinations you already have.
+
 The conversation is not kept: it is gone with **New conversation**, or when SyslogStudio is closed.
 
 ### What it asked

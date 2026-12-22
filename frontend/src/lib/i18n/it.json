@@ -1123,7 +1123,7 @@
       "needs": "Claude Code non è stato trovato su questo computer. L’assistente compare una volta installato e riavviato SyslogStudio.",
       "openIt": "Apri l’assistente",
       "fresh": "Nuova conversazione",
-      "intro": "Chiedi che cosa dice la tua rete. L’assistente cerca e conta i messaggi, e vede i dispositivi, gli avvisi e l’instradamento. Non modifica nulla.",
+      "intro": "Chiedi che cosa dice la tua rete. L’assistente cerca e conta i messaggi, e vede i dispositivi, gli avvisi e l’instradamento. Può preparare una regola o un filtro, e non modifica nulla senza il tuo consenso.",
       "runs": "Esegue {name}, installato su questo computer e connesso con il tuo account, con gli strumenti di SyslogStudio e nessuno dei suoi. Le tue domande e i messaggi che legge vengono inviati al suo servizio. La conversazione non viene conservata.",
       "ready1": "Che cosa richiede la mia attenzione nelle ultime 24 ore?",
       "ready2": "Quali dispositivi inviano più errori, e perché?",
@@ -1137,7 +1137,25 @@
       "openAccess": "Apri Impostazioni › Agente IA",
       "signedOut": "Nessuno ha effettuato l’accesso a {name}: eseguilo una volta in un terminale, accedi, poi ripeti la domanda.",
       "otherTools": "Questa versione di {name} ha mantenuto strumenti propri. SyslogStudio ha chiuso la sessione: l’assistente può avere solo quelli di SyslogStudio.",
-      "noServer": "{name} non è riuscito ad avviare il server di SyslogStudio."
+      "noServer": "{name} non è riuscito ad avviare il server di SyslogStudio.",
+      "proposal": {
+        "newAlert": "Nuova regola di avviso: {name}",
+        "newSource": "Nuova regola di origine: {name}",
+        "newRoute": "Nuova regola di instradamento: {name}",
+        "newFilter": "Filtro salvato: {name}",
+        "tried": "Ultimi messaggi esaminati: {looked}. Ne corrispondono {matched}.",
+        "kept": "Messaggi della cronologia che mantiene: {count}.",
+        "everyMessage": "Tutti i messaggi",
+        "regex": "(espressione regolare)",
+        "add": "Aggiungi",
+        "keep": "Salva",
+        "review": "Apri nel modulo",
+        "show": "Mostra nel registro",
+        "decline": "No, grazie",
+        "added": "Aggiunta.",
+        "opened": "Aperta nel modulo.",
+        "declined": "Proposta rifiutata."
+      }
     }
   }
 }

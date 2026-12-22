@@ -288,6 +288,9 @@ func (u *ui) chatView(gtx C, i int) D {
 			case e.done:
 				glyph, col = "check", c.Good
 			}
+			if e.offer != nil {
+				return u.proposalView(gtx, e.offer)
+			}
 			return layout.Flex{}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
 					return layout.Inset{Top: 2, Right: 6}.Layout(gtx, func(gtx C) D { return icon.Layout(gtx, glyph, 12, col) })

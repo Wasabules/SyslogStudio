@@ -1123,7 +1123,7 @@
       "needs": "O Claude Code não foi encontrado neste computador. O assistente aparece depois de instalado e de o SyslogStudio ser reiniciado.",
       "openIt": "Abrir o assistente",
       "fresh": "Nova conversa",
-      "intro": "Pergunte sobre o que a sua rede diz. O assistente pesquisa e conta as mensagens, e vê os equipamentos, os alertas e o encaminhamento. Não altera nada.",
+      "intro": "Pergunte sobre o que a sua rede diz. O assistente pesquisa e conta as mensagens, e vê os equipamentos, os alertas e o encaminhamento. Pode preparar uma regra ou um filtro, e não altera nada sem o seu acordo.",
       "runs": "Executa {name}, instalado neste computador e ligado à sua própria conta, com as ferramentas do SyslogStudio e nenhuma das suas. As suas perguntas e as mensagens que lê são enviadas ao seu serviço. A conversa não é guardada.",
       "ready1": "O que precisa da minha atenção nas últimas 24 horas?",
       "ready2": "Que equipamentos enviam mais erros, e porquê?",
@@ -1137,7 +1137,25 @@
       "openAccess": "Abrir Definições › Agente de IA",
       "signedOut": "Ninguém tem sessão iniciada em {name}: execute-o uma vez num terminal, inicie sessão e volte a perguntar.",
       "otherTools": "Esta versão de {name} manteve ferramentas próprias. O SyslogStudio terminou a sessão: o assistente só pode ter as do SyslogStudio.",
-      "noServer": "{name} não conseguiu iniciar o servidor do SyslogStudio."
+      "noServer": "{name} não conseguiu iniciar o servidor do SyslogStudio.",
+      "proposal": {
+        "newAlert": "Nova regra de alerta: {name}",
+        "newSource": "Nova regra de origem: {name}",
+        "newRoute": "Nova regra de encaminhamento: {name}",
+        "newFilter": "Filtro guardado: {name}",
+        "tried": "Últimas mensagens examinadas: {looked}. Correspondem {matched}.",
+        "kept": "Mensagens do histórico que mantém: {count}.",
+        "everyMessage": "Todas as mensagens",
+        "regex": "(expressão regular)",
+        "add": "Adicionar",
+        "keep": "Guardar",
+        "review": "Abrir no formulário",
+        "show": "Mostrar no registo",
+        "decline": "Não, obrigado",
+        "added": "Adicionada.",
+        "opened": "Aberta no formulário.",
+        "declined": "Proposta recusada."
+      }
     }
   }
 }

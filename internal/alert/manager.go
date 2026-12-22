@@ -173,6 +173,24 @@ func (am *AlertManager) CheckMessage(msg models.SyslogMessage) []models.AlertEve
 }
 
 func (am *AlertManager) matchesRule(msg models.SyslogMessage, rule models.AlertRule) bool {
+	return matches(msg, rule, am.compiled[rule.ID])
+}
+
+// Matcher is what a rule matches, for one that is only tried. A rule whose
+// regular expression does not compile is an error here, where the manager
+// keeps it and never matches.
+func Matcher(rule models.AlertRule) (func(models.SyslogMessage) bool, error) {
+	var re *regexp.Regexp
+	if rule.UseRegex && rule.Pattern != "" {
+		var err error
+		if re, err = models.SafeCompileRegex(rule.Pattern); err != nil {
+			return nil, err
+		}
+	}
+	return func(msg models.SyslogMessage) bool { return matches(msg, rule, re) }, nil
+}
+
+func matches(msg models.SyslogMessage, rule models.AlertRule, re *regexp.Regexp) bool {
 	// Severity check: alert if message severity <= minSeverity (lower = more severe)
 	if rule.MinSeverity >= 0 && int(msg.Severity) > rule.MinSeverity {
 		return false
@@ -195,7 +213,6 @@ func (am *AlertManager) matchesRule(msg models.SyslogMessage, rule models.AlertR
 	// Pattern match
 	if rule.Pattern != "" {
 		if rule.UseRegex {
-			re := am.compiled[rule.ID]
 			if re == nil {
 				// Not in the cache (invalid pattern, logged at build time).
 				return false

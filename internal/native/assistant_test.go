@@ -31,6 +31,7 @@ type fakeAssistant struct {
 	hosts    []string
 	stopped  int
 	closed   int
+	plan     *agent.Proposal
 }
 
 func (f *fakeAssistant) FindAssistant(context.Context) (agentcli.Program, bool) {
@@ -51,6 +52,13 @@ func (f *fakeAssistant) StartAssistant(_, language string, emit func(assistant.E
 
 func (f *fakeAssistant) RevealAgent(text string) string {
 	return strings.ReplaceAll(text, "host-01", "core-sw")
+}
+
+func (f *fakeAssistant) PlanProposal(string, string) (*agent.Proposal, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p := *f.plan
+	return &p, nil
 }
 
 type fakeConversation struct{ f *fakeAssistant }

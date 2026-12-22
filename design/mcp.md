@@ -61,6 +61,26 @@ in as they signed it in, with `SyslogStudio mcp` as its only tools (`internal/as
 - **Nothing is kept**: the conversation is the window's, and Claude Code is told not to write it.
 - **Claude Code alone**, until another agent was seen to keep to the tools it is given.
 
+### What it proposes
+
+An alert rule, a source rule, a routing rule or a saved filter (`internal/agent/propose.go`), as SnmpLens's assistant does
+of a MIB or a dashboard. The four tools ending in `_propose` are offered by `SyslogStudio mcp --assistant` alone: an agent
+connected from outside has no window to show a proposal in.
+
+- **The call changes nothing.** It checks what is proposed, tries it on the latest messages with the code that would
+  apply it, and answers what it matches. `tryOnly` stops there.
+- **The window makes the card from the same words**, with the same function, so what is shown is what is added. It says
+  every field, from the rule and not from the agent's summary: a message may have talked the agent into it.
+- **Three ways out**: add it, open it in the form it would have been written in, or decline. The buttons wait a moment
+  after the card has come, so that they do not take a click meant for something else. What the person did is told to the
+  agent with their next question.
+- **New ones only.** Changing or deleting a rule stays the person's, in its page.
+- **A route goes to destinations that exist**, by their names: the agent cannot write an address to send messages to.
+- **With stand-ins**, the real names are put back in the rule, in its regular expression too. A range of stand-in
+  addresses is refused: the real ones behind it are not together.
+- **A rule that would do nothing is refused**: a source rule that matches none of the device's messages, or that comes
+  after another which reads them already.
+
 ### On Anthropic's terms
 
 Read on 2026-12-22 at code.claude.com/docs/en/legal-and-compliance. Running Claude Code from a product asks for the
@@ -80,5 +100,4 @@ claude.ai login. The panel would then say that nobody is signed in.
 
 - [x] **1.** The questions, the channel, `SyslogStudio mcp`, Settings > AI agent, connecting the installed agents.
 - [x] **2.** The assistant.
-- [ ] **3.** Proposals: an alert rule, a source rule, a saved filter, a route, drafted by the assistant and applied by the
-  person.
+- [x] **3.** The proposals.
