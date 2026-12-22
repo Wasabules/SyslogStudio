@@ -24,8 +24,9 @@ type Options struct {
 	App app.Options
 	// Assets is the built interface (frontend/dist).
 	Assets fs.FS
-	// Tool says Wails builds this to write the bindings, which opens no window
-	// and must leave the person's own SyslogStudio alone.
+	// Tool says one of Wails's tools runs this, to write the bindings or to
+	// work on the frontend, which must leave the person's own SyslogStudio
+	// alone.
 	Tool bool
 }
 

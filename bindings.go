@@ -1,10 +1,9 @@
-//go:build bindings && !nowebview
+//go:build (bindings || dev) && !nowebview
 
 package main
 
-// The build `wails build` and `wails dev` compile with the bindings tag and
-// run once, to write frontend/wailsjs. Only the webview's path writes them.
-const (
-	generatingBindings = true
-	webviewOnly        = true
-)
+// webviewOnly says this is a build the webview's own tools make: `wails build`
+// compiles one with the bindings tag and runs it once, to write
+// frontend/wailsjs, and `wails dev` one with the dev tag, to work on the
+// frontend. Both take the webview's path, whatever the settings choose.
+const webviewOnly = true
