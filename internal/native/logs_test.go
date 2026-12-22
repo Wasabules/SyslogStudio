@@ -462,7 +462,7 @@ func TestTheTextsAskedForExist(t *testing.T) {
 			continue // A file's name, a column's.
 		}
 		n++
-		if !en.Has(part[1]) {
+		if !en.Has(part[1]) && !strings.HasSuffix(part[1], "_") { // The rest is a value's.
 			t.Errorf("no text %s", part[1])
 		}
 	}

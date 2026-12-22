@@ -76,7 +76,12 @@ func (s DialogStyle) Layout(gtx C, body, actions layout.Widget) D {
 	})
 	if s.Fit {
 		g.Constraints.Min.Y = 0
-		middle = layout.Rigid(body)
+		// Laid out after the actions, whose room it would take otherwise, and
+		// as tall as what it holds.
+		middle = layout.Flexed(1, func(gtx C) D {
+			gtx.Constraints.Min.Y = 0
+			return body(gtx)
+		})
 	}
 	rec := op.Record(gtx.Ops)
 	size.Y = s.card(g, middle, actions).Size.Y

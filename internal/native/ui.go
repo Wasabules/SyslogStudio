@@ -73,6 +73,10 @@ type ui struct {
 	logs   logsPage
 	stats  statsPage
 	alerts alertsPage
+
+	routing   routingPage
+	simulator simulatorPage
+
 	toasts kit.Toasts
 
 	// masks are the stand-ins anonymous mode shows; zone is where the times
@@ -141,8 +145,13 @@ func (u *ui) setAnonymous(gtx C, on bool) {
 // open goes to a page, which asks for what it shows.
 func (u *ui) open(page int) {
 	u.page = page
-	if page == pageAlerts {
+	switch page {
+	case pageAlerts:
 		u.alerts.enter(u)
+	case pageRouting:
+		u.routing.enter(u)
+	case pageSimulator:
+		u.simulator.enter(u)
 	}
 }
 
@@ -198,8 +207,13 @@ func (u *ui) layout(gtx C) D {
 			return u.shell(gtx)
 		}),
 	)
-	if u.page == pageLogs && u.s.loaded && u.s.conflict == "" && !u.s.locked {
-		u.logs.overlay(gtx)
+	if u.s.loaded && u.s.conflict == "" && !u.s.locked {
+		switch u.page {
+		case pageLogs:
+			u.logs.overlay(gtx)
+		case pageRouting:
+			u.routing.overlay(gtx, u)
+		}
 	}
 	u.th.Toasts(&u.toasts).Layout(gtx)
 	return dims
@@ -222,8 +236,10 @@ func (u *ui) shell(gtx C) D {
 					case pageAlerts:
 						return u.alerts.layout(gtx, u)
 					}
-					p := pages[u.page]
-					return u.notice(gtx, p.icon, u.tr.T(p.key), u.tr.T("native.notYet"), nil)
+					if u.page == pageRouting {
+						return u.routing.layout(gtx, u)
+					}
+					return u.simulator.layout(gtx, u)
 				}),
 				layout.Rigid(u.statusBar),
 			)
