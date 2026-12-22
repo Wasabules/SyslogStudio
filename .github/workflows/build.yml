@@ -1,0 +1,269 @@
+name: Build
+
+# The files a release is made of, built the one way there is: the installer, the
+# portable exe and the zip, the DMG, the .deb. Three things ask for them:
+#
+#   - somebody, from the Actions tab, on any branch, to try them on a computer
+#     without releasing anything ("Run workflow");
+#   - CI, for each pull request and each commit on main;
+#   - the release workflow, which signs and publishes these very files.
+#
+# So an installer that no longer builds is found on the pull request that broke
+# it, not once a tag is pushed.
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: The systems to build for
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
+  workflow_call:
+    inputs:
+      version:
+        description: The release's tag, such as v1.12.0. Empty for a trial build.
+        type: string
+        default: ""
+      systems:
+        description: all, windows, macos or linux
+        type: string
+        default: all
+      mac:
+        description: universal, or arm64 for Apple Silicon alone, which compiles half as much
+        type: string
+        default: universal
+
+# These jobs run third-party code (npm packages, Go modules, the Wails CLI) and
+# only need to read the repository.
+permissions:
+  contents: read
+
+# Nothing in this workflow is restored from a cache: not Go's module and build
+# caches, not npm's, not a compiled Wails CLI. Caches are written by CI runs,
+# and whatever one of them left there would be compiled into a signed release.
+# Every byte comes from the Go module proxy and the npm registry instead,
+# checked against go.sum and package-lock.json.
+#
+# Asset names are FIXED (no version in the filename) so the in-app updater can
+# match them by constant name across releases:
+#   SyslogStudio-windows-amd64.exe          raw exe   (self-update, portable)
+#   SyslogStudio-windows-amd64-setup.exe    NSIS installer
+#   SyslogStudio-windows-amd64.zip          portable zip (manual download)
+#   SyslogStudio-macos-universal.dmg        DMG (manual download / macOS update)
+#   SyslogStudio-macos-universal.zip        zipped .app
+#   SyslogStudio-linux-amd64                raw binary (self-update, portable)
+#   SyslogStudio-linux-amd64.deb            Debian package
+#   SyslogStudio-linux-amd64.tar.gz         portable tarball
+
+jobs:
+  windows:
+    name: Windows (amd64)
+    if: inputs.systems == 'all' || inputs.systems == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install NSIS
+        # Pinned: the installer that ships is built by this makensis, and an
+        # unpinned install takes whatever Chocolatey serves that day. Bumped by
+        # hand, since Dependabot does not read a `run:` step.
+        run: |
+          choco install nsis -y --version 3.13.0
+          Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\NSIS"
+      - name: Verify NSIS
+        run: makensis /VERSION
+      - name: Build tools
+        id: tools
+        uses: ./.github/actions/build-tools
+        with:
+          version: ${{ inputs.version }}
+      - name: Build with NSIS
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: wails build -nsis -ldflags "-X SyslogStudio/internal/updater.AppVersion=$env:APP_VERSION"
+      - name: Package assets
+        shell: bash
+        run: |
+          cp build/bin/SyslogStudio.exe SyslogStudio-windows-amd64.exe
+          mv build/bin/*installer*.exe SyslogStudio-windows-amd64-setup.exe
+          powershell -Command "Compress-Archive -Path build/bin/SyslogStudio.exe -DestinationPath SyslogStudio-windows-amd64.zip"
+      - name: It starts
+        # The binary loads what it links and says its own version: a build that
+        # does neither is caught here rather than on somebody's computer.
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: |
+          set -euo pipefail
+          said="$(./SyslogStudio-windows-amd64.exe --help | head -n 1 | tr -d '\r')"
+          echo "$said"
+          [ "$said" = "SyslogStudio $APP_VERSION" ]
+      - name: Checksums
+        shell: bash
+        run: |
+          { echo '```'; sha256sum SyslogStudio-windows-*; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-amd64
+          if-no-files-found: error
+          retention-days: ${{ inputs.version && 30 || 14 }}
+          path: |
+            SyslogStudio-windows-amd64.exe
+            SyslogStudio-windows-amd64-setup.exe
+            SyslogStudio-windows-amd64.zip
+
+  macos:
+    name: macOS (${{ inputs.mac || 'universal' }})
+    if: inputs.systems == 'all' || inputs.systems == 'macos'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      MAC: ${{ inputs.mac || 'universal' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build tools
+        id: tools
+        uses: ./.github/actions/build-tools
+        with:
+          version: ${{ inputs.version }}
+      - name: Build
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: wails build -platform "darwin/$MAC" -ldflags "-X SyslogStudio/internal/updater.AppVersion=$APP_VERSION"
+      - name: Package assets
+        run: |
+          (cd build/bin && zip -r "../../SyslogStudio-macos-$MAC.zip" SyslogStudio.app)
+          mkdir -p dmg-staging
+          cp -r build/bin/SyslogStudio.app dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+          hdiutil create -volname "SyslogStudio" -srcfolder dmg-staging -ov -format UDZO \
+            "SyslogStudio-macos-$MAC.dmg"
+      - name: It starts
+        # The binary loads what it links and says its own version: a build that
+        # does neither is caught here rather than on somebody's computer.
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: |
+          set -euo pipefail
+          said="$(build/bin/SyslogStudio.app/Contents/MacOS/SyslogStudio --help | head -n 1 | tr -d '\r')"
+          echo "$said"
+          [ "$said" = "SyslogStudio $APP_VERSION" ]
+      - name: Checksums
+        shell: bash
+        run: |
+          { echo '```'; shasum -a 256 SyslogStudio-macos-*; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ env.MAC }}
+          if-no-files-found: error
+          retention-days: ${{ inputs.version && 30 || 14 }}
+          path: |
+            SyslogStudio-macos-${{ env.MAC }}.zip
+            SyslogStudio-macos-${{ env.MAC }}.dmg
+
+  linux:
+    name: Linux (amd64)
+    if: inputs.systems == 'all' || inputs.systems == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        # Normally done in well under a minute. The runner's Ubuntu mirror once
+        # crawled at 20 kB/s and held the v1.7.0 release for half an hour: the
+        # action moves to archive.ubuntu.com when it does, and the limit is for
+        # a network that does not answer at all.
+        timeout-minutes: 15
+        uses: ./.github/actions/linux-deps
+      - name: Build tools
+        id: tools
+        uses: ./.github/actions/build-tools
+        with:
+          version: ${{ inputs.version }}
+      - name: Build
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: wails build -tags webkit2_41 -ldflags "-X SyslogStudio/internal/updater.AppVersion=$APP_VERSION"
+      - name: Package assets
+        env:
+          PACKAGE_VERSION: ${{ steps.tools.outputs.package }}
+        run: |
+          cp build/bin/SyslogStudio SyslogStudio-linux-amd64
+          tar -czf "SyslogStudio-linux-amd64.tar.gz" -C build/bin SyslogStudio
+          # A trial build's version is below every release's, so that installing
+          # the next release over it is an upgrade.
+          DEB_VERSION="${PACKAGE_VERSION:-0.0.0~trial.$GITHUB_RUN_ID}"
+          mkdir -p pkg/DEBIAN pkg/usr/bin pkg/usr/share/applications pkg/usr/share/icons/hicolor/256x256/apps
+          cp build/bin/SyslogStudio pkg/usr/bin/syslogstudio
+          chmod 755 pkg/usr/bin/syslogstudio
+          cp build/linux/syslogstudio.desktop pkg/usr/share/applications/
+          cp build/appicon.png pkg/usr/share/icons/hicolor/256x256/apps/syslogstudio.png
+          cat > pkg/DEBIAN/control << EOF
+          Package: syslogstudio
+          Version: ${DEB_VERSION}
+          Section: utils
+          Architecture: amd64
+          Maintainer: Geoffrey Lecoq
+          Description: Lightweight desktop syslog viewer and analyzer
+           Multi-protocol syslog server (UDP, TCP, TLS) with real-time log viewing,
+           filtering, alerts, and statistics dashboard.
+          Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libegl1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxfixes3
+          Recommends: pkexec | policykit-1
+          EOF
+          # An upgrade replaces the executable the system service runs:
+          # restart it, so the service and the window are the same version.
+          cat > pkg/DEBIAN/postinst << 'EOF'
+          #!/bin/sh
+          set -e
+          if [ -d /run/systemd/system ] && systemctl is-active --quiet syslogstudio.service; then
+            systemctl restart syslogstudio.service || true
+          fi
+          EOF
+          # Removing the package removes what the service runs: remove the
+          # service too, keeping its data. An upgrade leaves it be.
+          cat > pkg/DEBIAN/prerm << 'EOF'
+          #!/bin/sh
+          set -e
+          if [ "$1" = remove ] && [ -f /etc/systemd/system/syslogstudio.service ]; then
+            /usr/bin/syslogstudio service uninstall || true
+          fi
+          EOF
+          chmod 755 pkg/DEBIAN/postinst pkg/DEBIAN/prerm
+          dpkg-deb --build pkg "SyslogStudio-linux-amd64.deb"
+      - name: The package installs
+        # Its dependencies are names in Ubuntu's archive that nothing else checks.
+        timeout-minutes: 10
+        run: |
+          sudo apt-get install -y ./SyslogStudio-linux-amd64.deb
+          syslogstudio --help | head -n 1
+      - name: It starts
+        # The binary loads what it links and says its own version: a build that
+        # does neither is caught here rather than on somebody's computer.
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.tools.outputs.app }}
+        run: |
+          set -euo pipefail
+          said="$(./SyslogStudio-linux-amd64 --help | head -n 1 | tr -d '\r')"
+          echo "$said"
+          [ "$said" = "SyslogStudio $APP_VERSION" ]
+      - name: Checksums
+        shell: bash
+        run: |
+          { echo '```'; sha256sum SyslogStudio-linux-*; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-amd64
+          if-no-files-found: error
+          retention-days: ${{ inputs.version && 30 || 14 }}
+          path: |
+            SyslogStudio-linux-amd64
+            SyslogStudio-linux-amd64.deb
+            SyslogStudio-linux-amd64.tar.gz

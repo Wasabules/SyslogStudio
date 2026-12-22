@@ -1,0 +1,68 @@
+name: Build tools
+description: >
+  Go, Node, the Wails CLI and the frontend's packages, and the version this
+  build carries. What the three systems' builds have in common.
+
+inputs:
+  version:
+    description: The release's tag, such as v1.12.0. Empty for a trial build.
+    required: false
+    default: ""
+
+outputs:
+  app:
+    description: What the application says its version is.
+    value: ${{ steps.version.outputs.app }}
+  package:
+    description: The version without its v, for a package. Empty for a trial build.
+    value: ${{ steps.version.outputs.package }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        # Vite 8 requires ^20.19 || >=22.12. Pinning the major to 22 rather
+        # than 20 keeps that satisfied without depending on which 20.x the
+        # runner happens to resolve.
+        node-version: "22"
+        package-manager-cache: false
+    - name: Install Wails
+      # The version go.mod requires of wails/v2, compiled from source: this CLI
+      # produces the binaries that are then checksummed and signed, so it comes
+      # from the module proxy, checked against go.sum, never from a cache.
+      uses: ./.github/actions/wails-cli
+    - name: Install frontend deps
+      shell: bash
+      run: npm ci
+      working-directory: frontend
+    - name: Version
+      id: version
+      shell: bash
+      # The version reaches the scripts through the environment, never as an
+      # expression written into them: an expression is pasted into the script's
+      # source before the shell reads it, so a tag named to look like code
+      # would run as code.
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if [ -z "$VERSION" ]; then
+          # "dev" is the version that never looks for an update: a trial build
+          # must not replace itself with the last release.
+          echo "app=dev" >> "$GITHUB_OUTPUT"
+          echo "package=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        # wails.json is where NSIS takes the version of the Add/Remove Programs
+        # entry (DisplayVersion) and of the exe's VERSIONINFO, and the macOS
+        # bundle its CFBundleShortVersionString. Without this, Wails falls back
+        # to its default "1.0.0" whatever the tag (issue #3).
+        tmp="$(mktemp)"
+        jq --arg v "${VERSION#v}" '.info.productVersion = $v' wails.json > "$tmp" && mv "$tmp" wails.json
+        echo "app=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "package=${VERSION#v}" >> "$GITHUB_OUTPUT"
