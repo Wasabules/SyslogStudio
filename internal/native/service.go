@@ -23,7 +23,7 @@ type backgroundPane struct {
 }
 
 func (p *backgroundPane) enter(u *ui) {
-	ask(u, u.app.GetBackgroundSettings, func(s models.BackgroundSettings) { p.set = &s })
+	read(u, u.app.GetBackgroundSettings, func(s models.BackgroundSettings) { p.set = &s })
 	go u.refreshService()
 }
 
@@ -230,10 +230,16 @@ func (u *ui) askInstall() {
 
 func (u *ui) askUninstall() {
 	d := &serviceDialog{remove: true, back: true}
-	u.installing = d
-	if u.driving() && !u.s.link.Sealed {
-		ask(u, u.app.GetOwnDatabase, func(o models.OwnDatabase) { d.ownEncrypted = o.Encrypted })
+	if !u.driving() || u.s.link.Sealed {
+		u.installing = d
+		return
 	}
+	// Shown once it is known whether a password is needed: before that, its
+	// button would remove the service without asking for one.
+	ask(u, u.app.GetOwnDatabase, func(o models.OwnDatabase) {
+		d.ownEncrypted = o.Encrypted
+		u.installing = d
+	})
 }
 
 func (d *serviceDialog) layout(gtx C, u *ui) bool {

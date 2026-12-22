@@ -290,6 +290,7 @@ func TestTheServiceIsSaidAndRun(t *testing.T) {
 	w.frame()
 	w.frame()
 	w.click("Uninstall…")
+	w.until("the dialog", func() bool { return w.u.installing != nil })
 	w.typed(&w.u.installing.f, "password", "") // Its database is not encrypted.
 }
 
@@ -324,8 +325,11 @@ func TestTheServiceIsRemovedWithItsMessagesBroughtBack(t *testing.T) {
 	w := settings(t, a, nil, "Background")
 	w.until("the service", func() bool { return w.u.driving() })
 	w.u.askUninstall()
+	w.until("the dialog", func() bool { return w.u.installing != nil })
 	d := w.u.installing
-	w.until("the password is needed", func() bool { return d.f.fields["password"] != nil })
+	if !d.ownEncrypted {
+		t.Fatal("shown before it is known whether a password is needed")
+	}
 	w.typed(&d.f, "password", "wrong")
 	w.click("Uninstall")
 	w.until("why not", func() bool { return w.shows("incorrect password") && !d.busy })

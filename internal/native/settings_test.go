@@ -94,7 +94,9 @@ func settings(t *testing.T, a *fakeApp, prefs map[string]string, tab string) *wi
 		return i18n.Load(os.DirFS("../../frontend/src/lib/i18n"), locale)
 	}
 	w.u.settings.show(w.u, tabGeneral)
-	w.until("the settings", func() bool { return w.u.settings.storage.loaded && w.shows("General") })
+	w.until("the settings", func() bool {
+		return w.u.settings.general.loaded && w.u.settings.storage.loaded && w.u.settings.storage.encryption.loaded && w.shows("General")
+	})
 	w.click(tab)
 	w.frame()
 	return w
@@ -406,5 +408,29 @@ func TestChangesAreKeptInTheirOrder(t *testing.T) {
 	w.u.saves.add(func() { last <- a.pref("order") })
 	if got := <-last; got != "499" {
 		t.Errorf("the last of 500 was kept as %s", got)
+	}
+}
+
+// What was read before a change is not shown after it: the change would seem
+// undone, and be for good with the next thing saved from there.
+func TestAnAnswerFromBeforeAChangeIsAskedAgain(t *testing.T) {
+	w := open(t, newFakeApp(), "en", nil)
+	kept, asked := 1, 0 // Both only touched in the queue.
+	reading, changed := make(chan struct{}), make(chan struct{})
+	var shown []int
+	read(w.u, func() int {
+		v := kept
+		if asked++; asked == 1 {
+			close(reading)
+			<-changed
+		}
+		return v
+	}, func(v int) { shown = append(shown, v) })
+	<-reading
+	w.u.saves.add(func() { kept = 2 })
+	close(changed)
+	w.until("an answer", func() bool { return len(shown) > 0 })
+	if !slices.Equal(shown, []int{2}) {
+		t.Errorf("shown %v", shown)
 	}
 }
