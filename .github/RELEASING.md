@@ -3,8 +3,8 @@
 ## Trying a version without releasing it
 
 Every pull request and every commit on `main` builds the files a release is made of. Open its
-**CI** run in the Actions tab and take `windows-amd64`, `macos-universal` or `linux-amd64` at the
-bottom of the page. For any other branch: **Actions › Build › Run workflow**, then the branch and
+**CI** run in the Actions tab and take `windows-amd64`, `linux-amd64` or `macos-universal` at the
+bottom of the page (`macos-arm64`, for Apple Silicon alone, on a pull request). For any other branch: **Actions › Build › Run workflow**, then the branch and
 the systems. From a terminal:
 
 ```bash
