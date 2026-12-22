@@ -33,6 +33,11 @@ type Options struct {
 // through the Lifecycle New returns, which Wails never sees.
 func Run(opts Options) error {
 	a, life := app.New(opts.App)
+	// Before Wails's own lock, which knows only windows of its own kind: this
+	// one finds the native window too.
+	if !life.Claim() {
+		return nil
+	}
 
 	return wails.Run(&options.App{
 		StartHidden: life.StartHidden(),

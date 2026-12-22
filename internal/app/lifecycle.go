@@ -34,7 +34,7 @@ func New(opts Options) (*App, *Lifecycle) {
 	if runtime.GOOS == "windows" {
 		icon = opts.TrayICO
 	}
-	return a, &Lifecycle{a: a, trayIcon: icon}
+	return a, &Lifecycle{a: a, trayIcon: icon, started: make(chan struct{}), release: func() {}}
 }
 
 // Lifecycle is the application as the window running it sees it: started in
@@ -42,6 +42,22 @@ func New(opts Options) (*App, *Lifecycle) {
 type Lifecycle struct {
 	a        *App
 	trayIcon []byte
+	// started is closed once the application has a window to show.
+	started chan struct{}
+	release func()
+}
+
+// Claim makes this process the one with a window on the data directory. When
+// it answers false another one is, and was asked to show it: there is nothing
+// left to do but end.
+func (l *Lifecycle) Claim() (first bool) {
+	l.release, first = claimWindow(l.a.prefs.Dir(), l.StartHidden(), claimPatience, func() {
+		go func() {
+			<-l.started
+			l.SecondInstance()
+		}()
+	})
+	return first
 }
 
 // StartHidden says whether the window should open hidden. If no tray icon
@@ -57,6 +73,7 @@ func (l *Lifecycle) StartHidden() bool {
 // as long as it runs.
 func (l *Lifecycle) Start(ctx context.Context, desk Desktop) {
 	l.a.startup(ctx, desk)
+	close(l.started)
 
 	// Started after startup so the callbacks have a window to act on, and so a
 	// desktop with no tray host delays nothing the person can see: Start gives
@@ -71,6 +88,9 @@ func (l *Lifecycle) Start(ctx context.Context, desk Desktop) {
 	l.a.setTray(ctrl, ok)
 	l.a.refreshTrayStatus()
 	l.a.afterStartup(ok)
+	if ok {
+		go l.a.watchTray(ctx.Done())
+	}
 }
 
 // BeforeClose is asked when the window is about to close, and answers whether
@@ -87,4 +107,5 @@ func (l *Lifecycle) SecondInstance() { l.a.RevealWindow() }
 func (l *Lifecycle) Stop() {
 	l.a.trayController().Stop()
 	l.a.shutdown()
+	l.release() // Last: a launch meanwhile waits for the database to be closed.
 }

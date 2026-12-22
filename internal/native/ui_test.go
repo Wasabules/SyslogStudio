@@ -67,6 +67,7 @@ type fakeApp struct {
 	reread       models.RereadOptions
 	sec          secrets
 	keep         keeping
+	last         ending
 }
 
 func newFakeApp() *fakeApp {
@@ -119,7 +120,6 @@ func (a *fakeApp) SavePreference(key, value string) error {
 	a.prefs[key] = value
 	return nil
 }
-func (a *fakeApp) QuitApplication() {}
 
 func (a *fakeApp) GetMessages(models.FilterCriteria) []models.SyslogMessage {
 	a.mu.Lock()

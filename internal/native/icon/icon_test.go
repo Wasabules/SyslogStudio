@@ -22,12 +22,14 @@ import (
 func TestTheIconsAreTheWebviews(t *testing.T) {
 	space := regexp.MustCompile(`\s+`)
 	plain := func(s string) string {
-		return strings.ReplaceAll(space.ReplaceAllString(s, " "), "> <", "><")
+		s = strings.ReplaceAll(space.ReplaceAllString(s, " "), " />", "/>")
+		return strings.ReplaceAll(s, "> <", "><")
 	}
 	for component, names := range map[string][]string{
 		"App.svelte":                     {"logs", "stats", "alerts", "routing", "simulator", "ghost", "settings", "sun", "moon"},
 		"components/LogViewer.svelte":    {"database"},
 		"components/UnlockScreen.svelte": {"lock"},
+		"components/CloseDialog.svelte":  {"log-out", "to-tray"},
 	} {
 		src, err := os.ReadFile(filepath.Join("..", "..", "..", "frontend", "src", filepath.FromSlash(component)))
 		if err != nil {
