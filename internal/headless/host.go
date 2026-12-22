@@ -333,6 +333,9 @@ func (h *Host) shutdown() {
 	h.log.Info("stopped")
 }
 
+// Engine is the engine the host runs, for what reads it from this process.
+func (h *Host) Engine() *engine.Engine { return h.eng }
+
 // Status is the host's current published status.
 func (h *Host) Status() models.HostStatus {
 	h.mu.Lock()

@@ -2,7 +2,7 @@
 // in anonymize.ts. Apart from it so that they can be tested: a store reads its
 // preference as it loads, which needs the application.
 //
-// The native window has its own copy, in Go (internal/native/anonymize), so
+// The native window has its own copy, in Go (internal/anonymize), so
 // that a line reads the same in both: change the two together. Both are held to
 // its testdata/cases.json and to tests/own-host.json.
 

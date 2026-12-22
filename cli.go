@@ -15,15 +15,17 @@ import (
 	"syscall"
 	"time"
 
+	"SyslogStudio/internal/agent"
 	"SyslogStudio/internal/autostart"
 	"SyslogStudio/internal/headless"
+	"SyslogStudio/internal/mcpserver"
 	"SyslogStudio/internal/storage"
 	"SyslogStudio/internal/sysvc"
 	"SyslogStudio/internal/updater"
 	"SyslogStudio/internal/windowpref"
 )
 
-// The executable is three programs, chosen by how it is started:
+// The executable is several programs, chosen by how it is started:
 //
 //	SyslogStudio                       the desktop application
 //	SyslogStudio --background          the same, starting hidden in the tray
@@ -31,8 +33,9 @@ import (
 //	                                   than the one chosen in the settings
 //	SyslogStudio --headless            the engine alone, in the foreground
 //	SyslogStudio service <command>     the system service, and managing it
+//	SyslogStudio mcp                   the server an AI agent's program starts
 //
-// One binary rather than three because they must always be the same version:
+// One binary rather than several because they must always be the same version:
 // the service reads the configuration the window wrote.
 
 const usageText = `SyslogStudio %s
@@ -49,6 +52,8 @@ Usage:
                                      until interrupted (for systemd, launchd,
                                      or a terminal); DIR defaults to the
                                      desktop application's own directory
+  SyslogStudio mcp [--data-dir DIR]  answer an AI agent's program, which starts
+                                     it itself: Settings > AI agent connects one
   SyslogStudio service status        show the system service's state (a
                                      Windows service, or a systemd unit)
   SyslogStudio service install --bundle FILE [--operator ID]
@@ -87,6 +92,8 @@ func runCommandLine(args []string) (handled bool, code int) {
 		return true, serviceCommand(args[1:])
 	case "--headless", "headless":
 		return true, headlessCommand(args[1:])
+	case "mcp":
+		return true, mcpCommand(args[1:])
 	case "--help", "-h", "help", "/?":
 		sysvc.AttachConsole()
 		fmt.Fprintf(os.Stdout, usageText, updater.GetAppVersion())
@@ -348,7 +355,41 @@ func headlessCommand(args []string) int {
 	if err != nil {
 		return 1
 	}
+	answerer := &agent.Answerer{Dir: *dataDir, Version: updater.GetAppVersion(), Source: func() (agent.Source, func(), error) {
+		return host.Engine(), func() {}, nil
+	}}
+	stopAgents := answerer.Listen()
 	<-ctx.Done()
+	stopAgents()
 	host.Stop()
+	return 0
+}
+
+// mcpCommand answers an AI agent until its program closes standard input
+// (internal/mcpserver). Standard output is the protocol's and nothing else's:
+// the server is given the real one, and whatever else would print goes to
+// standard error, which the agent's program keeps as a log.
+func mcpCommand(args []string) int {
+	out := os.Stdout
+	os.Stdout = os.Stderr
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	dataDir := fs.String("data-dir", "", "data directory of the SyslogStudio to ask")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *dataDir == "" {
+		*dataDir = storage.NewConfigStore().Dir()
+	}
+	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
+		fmt.Fprintln(os.Stderr, "This is the server an AI agent's program starts, and it waits for that program on its standard input. Settings > AI agent shows how to connect one. Ctrl+C to stop.")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := mcpserver.Serve(ctx, *dataDir, updater.GetAppVersion(), os.Stdin, out); err != nil && ctx.Err() == nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		return 1
+	}
 	return 0
 }

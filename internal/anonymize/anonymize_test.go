@@ -39,7 +39,7 @@ func BenchmarkText(b *testing.B) {
 // The cases are lib/redact.ts's too (frontend/tests/own-host.test.ts), each put
 // to a mapping of its own.
 func TestAMessagesOwnHostIsReplacedInItsText(t *testing.T) {
-	data, err := os.ReadFile("../../../frontend/tests/own-host.json")
+	data, err := os.ReadFile("../../frontend/tests/own-host.json")
 	if err != nil {
 		t.Fatal(err)
 	}

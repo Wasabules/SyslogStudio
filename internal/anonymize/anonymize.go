@@ -235,3 +235,25 @@ func replaceGroups(re *regexp.Regexp, s string, repl func(groups []string) strin
 	b.WriteString(s[last:])
 	return b.String()
 }
+
+// Real puts back what the stand-ins in s stand for: an agent asked about
+// "host-02" searches for the host it was shown under that name. A name that
+// was never given is left as it is.
+func (m *Mapping) Real(s string) string {
+	back := map[string]string{}
+	for _, given := range []map[string]string{m.host, m.ipv4, m.ipv6, m.user, m.domain, m.mac, m.email} {
+		for real, fake := range given {
+			back[fake] = real
+		}
+	}
+	return standIn.ReplaceAllStringFunc(s, func(w string) string {
+		if real, ok := back[strings.ToLower(w)]; ok {
+			return real
+		}
+		return w
+	})
+}
+
+// standIn finds a whole word that may be a stand-in: "host-1" is not the start
+// of "host-12", nor 192.0.2.1 of 192.0.2.10.
+var standIn = regexp.MustCompile(`[0-9A-Za-z][0-9A-Za-z.:@\-]*[0-9A-Za-z]`)
