@@ -11,4 +11,10 @@ import "SyslogStudio/internal/app"
 // needs the webview.
 const withWebview = false
 
+// Nothing to read the classic window's preferences with: "" is no argument.
+const handOverArg = "\x00"
+
+func handOver(string) error    { return nil }
+func runHandOver(string) error { return nil }
+
 func runWebview(app.Options) error { panic("unreachable: built without the webview") }

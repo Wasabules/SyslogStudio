@@ -50,19 +50,19 @@ func TestABrokenChoiceOpensTheNativeWindow(t *testing.T) {
 	}
 }
 
-func TestAnUpdateOpensTheClassicWindowOnce(t *testing.T) {
+func TestAnUpdateReadsTheClassicWindowOnce(t *testing.T) {
 	dir := t.TempDir()
-	if ClassicFirst(dir) {
+	if Unread(dir) {
 		t.Error("a new installation has nothing to hand over")
 	}
 	write(t, filepath.Join(dir, "logs.db"), "x")
-	if !ClassicFirst(dir) {
+	if !Unread(dir) {
 		t.Error("what localStorage held would be lost")
 	}
 	if err := Settle(dir); err != nil {
 		t.Fatal(err)
 	}
-	if ClassicFirst(dir) || Load(dir) != (Choice{Window: Native}) {
+	if Unread(dir) || Load(dir) != (Choice{Window: Native}) {
 		t.Errorf("the classic window would open every time, or the native one say nothing: %+v", Load(dir))
 	}
 	if dir := t.TempDir(); Settle(dir) != nil || !Load(dir).Welcomed {
@@ -72,7 +72,7 @@ func TestAnUpdateOpensTheClassicWindowOnce(t *testing.T) {
 	dir = t.TempDir()
 	write(t, filepath.Join(dir, "config.json"), "{}")
 	write(t, filepath.Join(dir, "interface", "theme.pref"), "light")
-	if ClassicFirst(dir) {
+	if Unread(dir) {
 		t.Error("it was handed over already")
 	}
 }

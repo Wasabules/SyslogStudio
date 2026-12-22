@@ -41,6 +41,13 @@ func main() {
 	if handled, code := runCommandLine(os.Args[1:]); handled {
 		os.Exit(code)
 	}
+	dir := storage.NewConfigStore().Dir()
+	if hasArg(os.Args[1:], handOverArg) {
+		if err := runHandOver(dir); err != nil {
+			log.Fatal("Error:", err)
+		}
+		return
+	}
 	waitAfterUpdate(os.Args[1:])
 
 	opts := app.Options{
@@ -48,11 +55,18 @@ func main() {
 		TrayPNG:    trayIconOther,
 		TrayICO:    trayIconWindows,
 	}
-	dir := storage.NewConfigStore().Dir()
 	opts.Webview = withWebview
 	opts.Window = windowToOpen(os.Args[1:], dir, withWebview, webviewOnly, screenreader.Active)
-	// From here on the installation has a choice of window, made or not.
-	if !webviewOnly && dir != "" {
+	if !webviewOnly && dir != "" && !inUse(dir) {
+		if opts.Window == windowpref.Native && withWebview && windowpref.Unread(dir) {
+			slog.Info("reading the preferences the classic window kept")
+			if err := handOver(dir); err != nil {
+				// Opened once itself, that window hands them over too.
+				slog.Warn("opening the classic window this time", "error", err)
+				opts.Window = windowpref.WebView
+			}
+		}
+		// From here on the installation has a choice of window, made or not.
 		if err := windowpref.Settle(dir); err != nil {
 			slog.Warn("the choice of window was not kept", "error", err)
 		}

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SyslogStudio</title>
+<script>
+// Never seen: see handover.go.
+addEventListener('DOMContentLoaded', async () => {
+    const { Keys, Take, Fail } = window.go.webview.Handover;
+    try {
+        const held = {};
+        for (const key of await Keys()) {
+            const value = localStorage.getItem('syslogstudio-' + key);
+            if (value !== null) held[key] = value;
+        }
+        await Take(held);
+    } catch (e) {
+        Fail(String(e));
+    }
+});
+</script>

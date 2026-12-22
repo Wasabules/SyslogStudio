@@ -13,6 +13,11 @@ import (
 // withWebview says this build carries the webview window.
 const withWebview = true
 
+const handOverArg = webview.HandOverArg
+
+func handOver(dir string) error    { return webview.HandOver(dir) }
+func runHandOver(dir string) error { return webview.RunHandOver(dir) }
+
 //go:embed all:frontend/dist
 var assets embed.FS
 

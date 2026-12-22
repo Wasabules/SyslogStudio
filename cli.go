@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -117,11 +118,8 @@ func afterUpdatePID(args []string) (int, bool) {
 // windowToOpen is the window this start opens: the one the command line names,
 // else the one chosen in the settings.
 //
-// Two things put the classic window in its place. A screen reader, since
-// nothing reads the window SyslogStudio draws itself. And the first start
-// after an update from a version whose preferences only the classic window can
-// read (windowpref.ClassicFirst): it hands them over, and the next start opens
-// the native one.
+// A screen reader puts the classic window in its place, since nothing reads the
+// one SyslogStudio draws itself.
 func windowToOpen(args []string, dir string, hasWebview, webviewOnly bool, reader func() bool) windowpref.Window {
 	switch {
 	case !hasWebview:
@@ -140,14 +138,22 @@ func windowToOpen(args []string, dir string, hasWebview, webviewOnly bool, reade
 	switch {
 	case windowpref.Load(dir).Window == windowpref.WebView:
 		return windowpref.WebView
-	case windowpref.ClassicFirst(dir):
-		slog.Info("opening the classic window once, for the preferences it kept")
-		return windowpref.WebView
 	case reader():
 		slog.Info("a screen reader is running: opening the classic window, which it reads")
 		return windowpref.WebView
 	}
 	return windowpref.Native
+}
+
+// inUse says whether another process has the data directory's database: this
+// one is then to show that process's window, or to say what is wrong, and has
+// nothing to settle in its place.
+func inUse(dir string) bool {
+	release, err := storage.LockDir(dir)
+	if err == nil {
+		release()
+	}
+	return errors.Is(err, storage.ErrDirInUse)
 }
 
 // hasArg reports whether a flag was given, for the ones the desktop

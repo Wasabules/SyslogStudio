@@ -52,7 +52,7 @@ func TestWindowToOpen(t *testing.T) {
 		{"chosen, but not in this build", nil, classic, false, false, false, native},
 		{"named over the choice", []string{"ui"}, classic, true, false, false, native},
 		{"the classic one, named", []string{"classic", "--background"}, fresh, true, false, false, webview},
-		{"after an update", nil, before, true, false, false, webview},
+		{"after an update", nil, before, true, false, false, native},
 		{"with a screen reader", nil, fresh, true, false, true, webview},
 		{"named, with a screen reader", []string{"ui"}, fresh, true, false, true, native},
 		{"wails dev", []string{"ui"}, fresh, true, true, false, webview},

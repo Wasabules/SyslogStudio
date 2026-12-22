@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"SyslogStudio/internal/storage"
+	"SyslogStudio/internal/windowpref"
 )
 
 func TestPreferencesAreKeptAndReadBack(t *testing.T) {
@@ -99,5 +100,26 @@ func TestPreferencesWithNoConfigurationDirectory(t *testing.T) {
 	}
 	if err := a.SavePreference("theme", "dark"); err == nil {
 		t.Error("wrote to the working directory")
+	}
+}
+
+// What the classic window held is taken once, without replacing what Go has,
+// and only what is a preference.
+func TestTheClassicWindowsPreferencesAreTaken(t *testing.T) {
+	dir := t.TempDir()
+	a := newAppIn(storage.NewConfigStoreAt(dir))
+	if err := a.SavePreference("theme", "dark"); err != nil {
+		t.Fatal(err)
+	}
+	held := map[string]string{"theme": "light", "locale": "fr", "../config": "x", "columns": strings.Repeat("x", maxPreferenceBytes+1)}
+	if err := TakePreferences(dir, held); err != nil {
+		t.Fatal(err)
+	}
+	got, err := a.GetPreferences()
+	if want := map[string]string{"theme": "dark", "locale": "fr"}; err != nil || !maps.Equal(got, want) {
+		t.Errorf("kept %v, %v", got, err)
+	}
+	if !windowpref.Settled(dir) {
+		t.Error("the next start would read them again")
 	}
 }

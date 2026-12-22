@@ -81,16 +81,16 @@ func Save(dir string, c Choice) error {
 	return nil
 }
 
-// ClassicFirst says whether the classic window has to open once before the
-// native one can: up to 1.11 it kept the language, the theme, the columns and
-// the saved filters in its webview's localStorage, which only it can read, and
-// it hands them to Go when it starts (frontend/src/lib/persist.ts). Opened
-// straight after an update from there, the native window would show none of
-// them, and what was chosen again would win over them for good.
+// Unread says whether the classic window still holds preferences the native
+// one needs: up to 1.11 it kept the language, the theme, the columns and the
+// saved filters in its webview's localStorage, which only a webview can read.
+// Opened without them straight after an update from there, the native window
+// would show none, and what was chosen again would win over them for good. A
+// webview nobody sees hands them over first (internal/webview/handover.go).
 //
 // Such an installation has been used, holds no preference in Go's files, and
 // has no choice of window, which every start since then writes.
-func ClassicFirst(dir string) bool {
+func Unread(dir string) bool {
 	if dir == "" || exists(path(dir)) {
 		return false
 	}
@@ -119,6 +119,9 @@ func Settle(dir string) error {
 	}
 	return Save(dir, Choice{Window: Native, Welcomed: !used(dir)})
 }
+
+// Settled says whether the choice is there.
+func Settled(dir string) bool { return exists(path(dir)) }
 
 // exists answers yes to what it cannot tell: a file that cannot be read is
 // not one to write over.

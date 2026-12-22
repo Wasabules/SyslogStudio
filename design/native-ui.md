@@ -41,8 +41,8 @@ what it found and part of what it built. Each step is a pull request, ticked her
   a window: it is closed and opened again over the same application. One window per data directory, of either kind
   (`internal/app/instance.go`).
 - [ ] **7. The native window by default**, the webview a choice in the settings, with a way to report a problem
-  (`internal/windowpref`). The first start after an update from 1.11 opens the webview once more, for the preferences
-  only it can read. *Written, waiting to be merged; released only once it was tried on the three systems.*
+  (`internal/windowpref`). The first start after an update from 1.11 has a webview nobody sees hand over the
+  preferences only it can read (`internal/webview/handover.go`). *Written, waiting to be merged; released only once it was tried on the three systems.*
 - [ ] **8. The webview removed**, once what was reported is fixed. The site's demo in WebAssembly, its captures from
   the native renderer.
 

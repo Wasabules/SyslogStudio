@@ -66,8 +66,8 @@ for you in the new one, and use **Report a problem** there so that it gets fixed
 the same settings, history and rules.
 
 The classic interface also opens by itself while a screen reader is running, since screen
-readers cannot read the new one yet. It opens once, too, the first time after an update from
-version 1.11 or earlier, to hand over the language, theme, columns and saved filters it kept.
+readers cannot read the new one yet. After an update from version 1.11 or earlier, the new one
+opens with the language, theme, columns and saved filters you had chosen in the classic one.
 
 ## Server Configuration
 
