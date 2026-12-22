@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"gioui.org/layout"
+	"gioui.org/widget"
+	"gioui.org/widget/material"
 
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/native/icon"
@@ -115,12 +117,16 @@ type updateBanner struct {
 	progress int
 	err      string
 	asked    bool // whether to look, once in the window's life
+
+	// read is the notes as Markdown, in the list that scrolls them.
+	read []noteBlock
+	list widget.List
 }
 
 // found takes a check's answer: a version the user chose to skip is not
 // offered again.
 func (b *updateBanner) found(info models.UpdateInfo, skipped string) {
-	b.info, b.err = info, ""
+	b.info, b.err, b.read = info, "", parseNotes(info.ReleaseNotes)
 	b.on = info.HasUpdate && info.LatestVersion != skipped
 }
 
@@ -181,6 +187,10 @@ func (b *updateBanner) layout(gtx C, u *ui) D {
 			if !b.notes || b.info.ReleaseNotes == "" {
 				return D{}
 			}
-			return band(gtx, c.Card, layout.Inset{Left: 12, Right: 12, Top: 8, Bottom: 8}, u.th.Label(12, c.TextLight, b.info.ReleaseNotes).Wrapped(14).Layout)
+			return band(gtx, c.Card, layout.Inset{Left: 12, Right: 12, Top: 8, Bottom: 8}, func(gtx C) D {
+				gtx.Constraints.Max.Y = min(gtx.Constraints.Max.Y, gtx.Dp(300))
+				b.list.Axis = layout.Vertical
+				return material.List(u.th.Material(), &b.list).Layout(gtx, len(b.read), func(gtx C, i int) D { return u.noteView(gtx, b.read, i) })
+			})
 		}))
 }

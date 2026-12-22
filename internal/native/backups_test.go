@@ -2,7 +2,9 @@ package native
 
 import (
 	"errors"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"SyslogStudio/internal/importer"
@@ -382,7 +384,7 @@ func TestANewerVersionIsOffered(t *testing.T) {
 	b.found(info, "")
 	w.frame()
 	w.click("Release notes")
-	if !w.shows("Everything is new.") {
+	if !w.says("Everything is new.") {
 		t.Error("no notes")
 	}
 	w.shot("update")
@@ -391,6 +393,32 @@ func TestANewerVersionIsOffered(t *testing.T) {
 	w.u.onEvent("update:progress", 40)
 	w.click("Skip this version")
 	w.until("skipped", func() bool { return a.did("skip v9.0.0") && !w.shows("v9.0.0") && b.progress == 40 })
+}
+
+// says is shows for a text laid out word by word, as Markdown is.
+func (w *window) says(s string) bool { return strings.Contains(strings.Join(w.texts(), " "), s) }
+
+// The notes are read as they are written, and to their end.
+func TestTheNotesOfAnUpdateAreRead(t *testing.T) {
+	notes, err := os.ReadFile("../../.github/release-notes/v1.12.0.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := open(t, newFakeApp(), "en", nil)
+	b := &w.u.updates
+	b.found(models.UpdateInfo{HasUpdate: true, LatestVersion: "v1.12.0", ReleaseNotes: string(notes)}, "")
+	w.frame()
+	w.click("Release notes")
+	w.frame()
+	w.shot("update-notes")
+	if !w.says("What's new in v1.12.0") || w.shows("##") || w.shows("**") {
+		t.Errorf("the notes: %q", w.texts())
+	}
+	b.list.ScrollTo(len(b.read) - 1)
+	w.frame()
+	if !w.says("Full changelog") {
+		t.Error("the end cannot be reached")
+	}
 }
 
 func TestWhenALastBackupFailed(t *testing.T) {
