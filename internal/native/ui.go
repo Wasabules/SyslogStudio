@@ -17,7 +17,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
-	"SyslogStudio/internal/native/anonymize"
+	"SyslogStudio/internal/anonymize"
 	"SyslogStudio/internal/native/i18n"
 	"SyslogStudio/internal/native/icon"
 	"SyslogStudio/internal/native/kit"
@@ -101,6 +101,9 @@ type ui struct {
 
 	// speak reads the interface's texts in another language.
 	speak func(locale string) (*i18n.Catalog, error)
+
+	// agents is Settings > AI agent's side of the application.
+	agents agentSource
 
 	toasts kit.Toasts
 	saves  queue

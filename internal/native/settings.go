@@ -15,8 +15,8 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/widget"
 
+	"SyslogStudio/internal/anonymize"
 	"SyslogStudio/internal/models"
-	"SyslogStudio/internal/native/anonymize"
 	"SyslogStudio/internal/native/i18n"
 	"SyslogStudio/internal/native/kit"
 )
@@ -31,6 +31,7 @@ const (
 	tabBackground
 	tabSources
 	tabDevices
+	tabAgent
 	tabAbout
 	tabCount
 )
@@ -42,6 +43,7 @@ var settingsTabs = [tabCount]struct{ key, icon string }{
 	tabBackground: {"background.tab", "server"},
 	tabSources:    {"sources.tab", "route"},
 	tabDevices:    {"sources.devicesTab", "network"},
+	tabAgent:      {"native.agent.tab", "bot"},
 	tabAbout:      {"settings.about", "circle-alert"},
 }
 
@@ -59,6 +61,7 @@ type settingsDialog struct {
 	background backgroundPane
 	sources    sourcesPane
 	devices    devicesPane
+	agent      agentPane
 	about      form
 }
 
@@ -79,6 +82,7 @@ func (s *settingsDialog) enter(u *ui) {
 	s.background.enter(u)
 	s.sources.enter(u)
 	s.devices.enter(u)
+	s.agent.enter(u)
 }
 
 func (s *settingsDialog) layout(gtx C, u *ui) {
@@ -105,6 +109,8 @@ func (s *settingsDialog) layout(gtx C, u *ui) {
 		parts = s.sources.parts(u)
 	case tabDevices:
 		parts = s.devices.parts(gtx, u)
+	case tabAgent:
+		parts = s.agent.parts(gtx, u)
 	case tabAbout:
 		parts = s.aboutParts(u)
 	}

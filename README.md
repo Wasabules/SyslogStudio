@@ -227,6 +227,9 @@ starts with the computer, before anyone signs in, and that the window then drive
   database stays encrypted: the service seals what it receives for your window to collect
 - **Headless** — `SyslogStudio --headless` runs the engine with no window, for systemd,
   launchd or a terminal
+- **AI agents** — `SyslogStudio mcp` lets Claude Code, Claude Desktop or any other MCP client
+  search and count the messages, and see the devices, alerts and routing. Read-only, off until
+  you switch it on in **Settings › AI agent**, and every call is recorded
 
 ### The rest
 

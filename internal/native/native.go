@@ -57,6 +57,7 @@ func Run(opts app.Options, locales fs.FS) error {
 	show := ws.show
 	activateWindow.Store(&show)
 	u := newUI(a, tr, prefs, updater.GetAppVersion(), ws.wake)
+	u.agents = life
 	u.speak = func(locale string) (*i18n.Catalog, error) { return i18n.Load(locales, locale) }
 	u.bell.start(systemNotifier(opts.TrayPNG))
 

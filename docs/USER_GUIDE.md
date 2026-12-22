@@ -830,6 +830,52 @@ foreground, until interrupted -- for systemd, launchd or a terminal. Without `--
 the application's own configuration directory. It refuses an encrypted configuration, and a
 directory another SyslogStudio already has open.
 
+## AI Agents
+
+An AI agent such as Claude Code or Claude Desktop can ask SyslogStudio about what it receives:
+"what went wrong last night?", "which devices have gone silent?". It searches the messages, counts
+them by host, application, address, severity or time, and sees the devices, the alert rules and
+what they raised, and how the routing goes. It changes nothing.
+
+This is in the settings of the new interface, under **Settings › AI agent**. The classic one does
+not have it.
+
+### Allowing it
+
+Nothing is answered until you tick **Let an AI agent read what SyslogStudio receives**. What the
+agent reads is then sent to it, **and to the service of the model behind it**: addresses, hostnames,
+user names and all that the messages contain. Taken back, the access is refused from the agent's
+next question.
+
+**Replace addresses, hostnames and users with stand-ins** has it read `host-01` or `192.0.2.1`
+instead, as in anonymous mode. The agent can ask about a device by its stand-in, which stays the
+same until SyslogStudio is closed. The replacement finds what looks like an address, a domain, an
+e-mail address or a user: a name written in the middle of a sentence may still get through.
+
+An agent never sees a password, a private key, or the address and headers of a destination.
+
+### Connecting it
+
+The agents found on the computer are listed, each with a **Connect** button that adds SyslogStudio
+to its configuration. Open a new session in it afterwards. For the others, copy the command or the
+configuration shown under **By hand**.
+
+SyslogStudio has to be open, if only in the notification area, or its
+[system service](#as-a-system-service-windows-linux) running and allowed to your account. With
+an [encrypted database](#encryption), it also has to be unlocked, and the window open: the service
+alone cannot read what it sealed. A headless receiver answers for its own `--data-dir`:
+`SyslogStudio mcp --data-dir DIR`, once `DIR/agent.json` holds `{"enabled": true}`.
+
+### What it asked
+
+The last calls are listed under **Recent calls**: when, by which program, what was asked, and
+whether it was answered. They are kept in `agent-log.jsonl`, beside the configuration, without the
+answers.
+
+Messages are written by whoever can send a packet to the receiver, and one could be worded to
+influence an agent that reads it. SyslogStudio hands them over as data and tells the agent so, but
+keep it in mind when the same agent can also act on your systems.
+
 ## Theme
 
 SyslogStudio supports both **light** and **dark** themes. Toggle between them using the theme button in the sidebar. Your preference is saved to the browser's local storage and persists across sessions.

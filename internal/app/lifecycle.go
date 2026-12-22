@@ -40,7 +40,7 @@ func New(opts Options) (*App, *Lifecycle) {
 	if runtime.GOOS == "windows" {
 		icon = opts.TrayICO
 	}
-	return a, &Lifecycle{a: a, trayIcon: icon, started: make(chan struct{}), release: func() {}}
+	return a, &Lifecycle{a: a, trayIcon: icon, started: make(chan struct{}), release: func() {}, stopAgents: func() {}}
 }
 
 // Lifecycle is the application as the window running it sees it: started in
@@ -51,6 +51,8 @@ type Lifecycle struct {
 	// started is closed once the application has a window to show.
 	started chan struct{}
 	release func()
+	// stopAgents ends the answers to AI agents.
+	stopAgents func()
 }
 
 // Claim makes this process the one with a window on the data directory. When
@@ -79,6 +81,7 @@ func (l *Lifecycle) StartHidden() bool {
 // as long as it runs.
 func (l *Lifecycle) Start(ctx context.Context, desk Desktop) {
 	l.a.startup(ctx, desk)
+	l.stopAgents = l.a.answerAgents()
 	close(l.started)
 
 	// Started after startup so the callbacks have a window to act on, and so a
@@ -111,6 +114,7 @@ func (l *Lifecycle) SecondInstance() { l.a.RevealWindow() }
 // Stop ends the application: the tray first, so the icon goes away promptly
 // rather than lingering while the database is flushed.
 func (l *Lifecycle) Stop() {
+	l.stopAgents()
 	l.a.trayController().Stop()
 	l.a.shutdown()
 	l.release() // Last: a launch meanwhile waits for the database to be closed.
