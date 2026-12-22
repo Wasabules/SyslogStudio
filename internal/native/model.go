@@ -8,6 +8,7 @@ import (
 
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/notify"
+	"SyslogStudio/internal/sources"
 )
 
 // source is what the window asks of the application. *app.App is one; a test
@@ -55,6 +56,33 @@ type source interface {
 	GetSimulatorConfig() models.SimulatorConfig
 	SaveSimulatorConfig(models.SimulatorConfig)
 	GetScenarioDurationSeconds() int
+
+	GetStorageConfig() models.StorageConfig
+	SetStorageConfig(models.StorageConfig)
+	CompactDatabase() error
+	ClearDatabase() error
+	GetCloseAction() string
+	SetCloseAction(string)
+	GetUpdateConfig() models.UpdateConfig
+	SetUpdateConfig(models.UpdateConfig)
+	CheckForUpdate() (models.UpdateInfo, error)
+	OpenURL(url string)
+
+	GetSourceRules() []models.SourceRule
+	SaveSourceRule(models.SourceRule) (models.SourceRule, error)
+	DeleteSourceRule(id string)
+	ReorderSourceRules(ids []string) error
+	TrySourceRule(models.SourceRule, []models.SourceSample) ([]models.SourceTrial, error)
+	GetSourceTemplates() []models.SourceTemplate
+	SaveSourceTemplate(models.SourceTemplate) (models.SourceTemplate, error)
+	DeleteSourceTemplate(id string)
+	ExportSourceRules([]models.SourceRule) (string, error)
+	ReadSourceRulesFile() (sources.RuleFile, error)
+	GetSourceDevices() []models.SourceDevice
+	ClearSourceDevices()
+	RereadHistory(models.RereadOptions) error
+	GetHistoryReread() models.HistoryReread
+	CancelHistoryReread()
 
 	GetMessages(models.FilterCriteria) []models.SyslogMessage
 	ClearMessages()
@@ -125,6 +153,7 @@ func (u *ui) reload(fresh bool) {
 		u.s.stats, u.s.interfaces = stats, interfaces
 		u.setStatus(status)
 		u.simulator.loaded = false
+		u.settings.enter(u)
 		u.open(u.page) // What the page shows is another engine's too.
 	})
 	u.refreshStorage()
@@ -182,6 +211,10 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:simulatorStatus":
 		if s, ok := eventData[models.SimulatorStatus](name, data); ok {
 			u.box.post(func() { u.simulator.status = s })
+		}
+	case "history:reread":
+		if r, ok := eventData[models.HistoryReread](name, data); ok {
+			u.box.post(func() { u.settings.sources.rereading(u, r) })
 		}
 	case "syslog:alerts":
 		if events, ok := eventData[[]models.AlertEvent](name, data); ok {

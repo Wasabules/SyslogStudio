@@ -53,6 +53,8 @@ func Run(opts app.Options, locales fs.FS) error {
 		gioapp.MinSize(unit.Dp(900), unit.Dp(600)), gioapp.Decorated(false))
 	u := newUI(a, tr, prefs, updater.GetAppVersion(), w.Invalidate)
 
+	u.speak = func(locale string) (*i18n.Catalog, error) { return i18n.Load(locales, locale) }
+
 	ctx, cancel := context.WithCancel(context.Background())
 	started := make(chan struct{})
 	go func() {

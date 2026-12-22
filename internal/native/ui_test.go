@@ -58,6 +58,13 @@ type fakeApp struct {
 	simulator    models.SimulatorConfig
 	simulated    models.SimulatorStatus
 	stats        models.ServerStats
+	storageCfg   models.StorageConfig
+	storageSaved []int
+	dbCleared    bool
+	sourceRules  []models.SourceRule
+	templates    []models.SourceTemplate
+	devices      []models.SourceDevice
+	reread       models.RereadOptions
 }
 
 func newFakeApp() *fakeApp {

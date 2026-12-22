@@ -258,7 +258,11 @@ func (m *logMenus) line(p *logsPage) []menuAct {
 			f.DateFrom = instant(msg.Timestamp.Add(-aroundLine).Truncate(time.Minute))
 			f.DateTo = instant(msg.Timestamp.Add(aroundLine + time.Minute).Truncate(time.Minute))
 		}))
-	return append(acts, line,
+	acts = append(acts, line)
+	if msg.Protocol != "file" { // An imported line came from no device.
+		acts = append(acts, menuAct{kit.MenuItem{Label: u.tr.T("log.readDevice")}, func(C) { u.readDevice(msg) }})
+	}
+	return append(acts,
 		menuAct{kit.MenuItem{Label: u.tr.T("log.createAlert")}, func(C) {
 			u.open(pageAlerts)
 			u.alerts.write(ruleOf(msg))

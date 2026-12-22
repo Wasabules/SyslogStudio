@@ -150,7 +150,7 @@ func (p *alertsPage) update(gtx C, u *ui) {
 		f.regexMode = !f.regexMode
 	}
 	enter, _ := submitted(gtx, &f.name, &f.pattern, &f.host, &f.app, &f.cooldown)
-	if f.cancel.Clicked(gtx) || escaped(gtx) {
+	if f.cancel.Clicked(gtx) || u.escaped(gtx, nil) {
 		f.open = false
 	}
 	if r, ok := p.written(); (f.save.Clicked(gtx) || enter) && ok && !f.saving && f.open {

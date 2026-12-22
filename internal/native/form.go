@@ -194,6 +194,15 @@ func (u *ui) note(kind kit.State, s string, actions ...layout.Widget) layout.Wid
 	}
 }
 
+// marked is w with a line of a colour down its left edge.
+func marked(w layout.Widget, col color.NRGBA) layout.Widget {
+	return func(gtx C) D {
+		d := w(gtx)
+		kit.Fill(gtx, col, image.Rect(0, 0, gtx.Dp(3), d.Size.Y), gtx.Dp(1))
+		return d
+	}
+}
+
 // orNil is w when it is to be shown.
 func orNil(shown bool, w layout.Widget) layout.Widget {
 	if !shown {
@@ -273,14 +282,12 @@ type confirm struct {
 	do          func()
 }
 
-func (q *confirm) asking() bool { return q.do != nil }
-
 // ask opens it. do runs on the goroutine that draws.
 func (q *confirm) ask(title, text, word string, do func()) {
 	q.title, q.text, q.word, q.do = title, text, word, do
 }
 
-func (q *confirm) update(gtx C) {
+func (q *confirm) update(gtx C, u *ui) {
 	if q.do == nil {
 		return
 	}
@@ -289,15 +296,17 @@ func (q *confirm) update(gtx C) {
 		do := q.do
 		q.do = nil
 		do()
-	case q.no.Clicked(gtx), q.dlg.Dismissed(gtx), escaped(gtx):
+	case q.no.Clicked(gtx), q.dlg.Dismissed(gtx), u.escaped(gtx, &q.dlg):
 		q.do = nil
 	}
 }
 
 func (q *confirm) layout(gtx C, u *ui) {
+	q.update(gtx, u)
 	if q.do == nil {
 		return
 	}
+	u.shown = append(u.shown, &q.dlg)
 	u.th.Dialog(&q.dlg, q.title).WithIcon("triangle-alert").Wide(460).Fitted().Layout(gtx,
 		func(gtx C) D { return layout.UniformInset(18).Layout(gtx, u.para(q.text)) },
 		atRight(line(8,
@@ -313,8 +322,12 @@ func atRight(w layout.Widget) layout.Widget {
 	}
 }
 
-// escaped says whether Escape was pressed, wherever the focus is.
-func escaped(gtx C) bool {
+// escaped says whether Escape was pressed for dialog d, wherever the focus is:
+// for the one on top alone, or for the page, a nil, when there is none.
+func (u *ui) escaped(gtx C, d *kit.Dialog) bool {
+	if u.onTop() != d {
+		return false
+	}
 	pressed := false
 	for {
 		ev, ok := gtx.Event(key.Filter{Name: key.NameEscape})
@@ -325,6 +338,14 @@ func escaped(gtx C) bool {
 			pressed = true
 		}
 	}
+}
+
+// onTop is the dialog over the others, nil for none, as of the last frame.
+func (u *ui) onTop() *kit.Dialog {
+	if len(u.wasShown) == 0 {
+		return nil
+	}
+	return u.wasShown[len(u.wasShown)-1]
 }
 
 // submitted reads one-line fields and says whether Enter was pressed in one;

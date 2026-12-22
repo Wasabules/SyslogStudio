@@ -120,6 +120,8 @@ func fixed(width unit.Dp, w layout.Widget) layout.Widget {
 	return func(gtx C) D {
 		px := min(gtx.Dp(width), gtx.Constraints.Max.X)
 		gtx.Constraints = layout.Constraints{Min: image.Pt(px, 0), Max: image.Pt(px, gtx.Constraints.Max.Y)}
-		return w(gtx)
+		d := w(gtx)
+		d.Size.X = px
+		return d
 	}
 }
