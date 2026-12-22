@@ -1057,9 +1057,6 @@
     "resetDone": "Nouveau mot de passe défini."
   },
   "native": {
-    "notYet": "Cette page n'est pas encore dessinée dans cette fenêtre. Tout ce qu'elle montre est dans la fenêtre habituelle : lancez SyslogStudio sans « ui ».",
-    "lockedTitle": "La base de données est chiffrée",
-    "lockedText": "Cette fenêtre ne sait pas encore la déverrouiller. Ouvrez la fenêtre habituelle, en lançant SyslogStudio sans « ui », et saisissez-y le mot de passe.",
     "noValue": "(aucun)",
     "dateHint": "AAAA-MM-JJ HH:MM, dans le fuseau horaire de la liste"
   }

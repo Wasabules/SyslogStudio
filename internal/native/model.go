@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"SyslogStudio/internal/models"
+	"SyslogStudio/internal/native/kit"
 	"SyslogStudio/internal/notify"
 	"SyslogStudio/internal/sources"
+	"SyslogStudio/internal/storage"
 )
 
 // source is what the window asks of the application. *app.App is one; a test
@@ -67,6 +69,35 @@ type source interface {
 	SetUpdateConfig(models.UpdateConfig)
 	CheckForUpdate() (models.UpdateInfo, error)
 	OpenURL(url string)
+
+	SaveServerConfig(models.ServerConfig)
+	GetLocalIPs() []string
+	GetCACertInfo() (models.CertInfo, error)
+	GetServerCertInfo() (models.CertInfo, error)
+	GenerateCA(models.CertOptions) (models.CertInfo, error)
+	GenerateServerCert(models.CertOptions) (models.CertInfo, error)
+	ExportCACertificate() (string, error)
+	ExportServerCertificate() (string, error)
+	IsCAKeyUnencrypted() bool
+
+	IsEncryptionEnabled() bool
+	EnableEncryption(password string) error
+	DisableEncryption(password string) error
+	ChangeEncryptionPassword(old, fresh string) error
+	SealServiceHistory(password string) error
+	GetOwnDatabase() models.OwnDatabase
+	GetServiceLink() models.ServiceLink
+	GetRecoveryKey() models.RecoveryKeyInfo
+	CreateRecoveryKey() (models.RecoveryKeyInfo, error)
+	RemoveRecoveryKey() error
+
+	IsDatabaseLeftClear() bool
+	GetUnlockLockoutSeconds() int
+	UnlockDatabase(password string) error
+	SelectRecoveryKeyFile() (string, error)
+	UnlockWithRecoveryKeyFile(path string) error
+	ResetEncryptionPassword(password string) error
+	GetAutoStartError() string
 
 	GetSourceRules() []models.SourceRule
 	SaveSourceRule(models.SourceRule) (models.SourceRule, error)
@@ -150,6 +181,9 @@ func (u *ui) reload(fresh bool) {
 	u.box.post(func() {
 		u.logs.restart(held, fresh)
 		u.s.loaded, u.s.conflict, u.s.locked = true, conflict, locked
+		if locked {
+			u.unlock.enter(u)
+		}
 		u.s.stats, u.s.interfaces = stats, interfaces
 		u.setStatus(status)
 		u.simulator.loaded = false
@@ -157,6 +191,19 @@ func (u *ui) reload(fresh bool) {
 		u.open(u.page) // What the page shows is another engine's too.
 	})
 	u.refreshStorage()
+	if conflict == "" && !locked {
+		u.warn()
+	}
+}
+
+// warn says what went wrong, or is wrong, before there was a window to say it.
+func (u *ui) warn() {
+	if u.app.IsCAKeyUnencrypted() {
+		u.box.post(func() { u.say(u.tr.T("warnings.caKeyUnencrypted"), kit.StateWarn) })
+	}
+	if why := u.app.GetAutoStartError(); why != "" {
+		u.box.post(func() { u.say(u.tr.T("background.autoStartFailed", "error", why), kit.StateBad) })
+	}
 }
 
 func (u *ui) refreshStorage() {
@@ -219,6 +266,10 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:alerts":
 		if events, ok := eventData[[]models.AlertEvent](name, data); ok {
 			u.box.post(func() { u.alerts.raised(events) })
+		}
+	case "syslog:cryptoProgress":
+		if p, ok := eventData[storage.CryptoProgress](name, data); ok {
+			u.box.post(func() { u.unlock.progress = p })
 		}
 	case "syslog:queryProgress":
 		if p, ok := eventData[map[string]any](name, data); ok {

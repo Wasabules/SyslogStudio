@@ -921,7 +921,7 @@ func (p *logsPage) footer(gtx C) D {
 	}
 	grouped := p.group() != ""
 
-	left := []func(C) D{
+	left := []layout.Widget{
 		th.Segmented(&p.mode, u.tr.T("log.live"), u.tr.T("log.history")).Layout,
 		th.Label(12, c.TextLight, count).Layout,
 		th.Select(&p.groupBy, titles...).Wide(170).Layout,

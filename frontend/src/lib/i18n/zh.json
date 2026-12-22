@@ -1057,9 +1057,6 @@
     "resetDone": "已设置新密码。"
   },
   "native": {
-    "notYet": "此窗口尚未绘制该页面。其全部内容都在常规窗口中：请不带“ui”启动 SyslogStudio。",
-    "lockedTitle": "数据库已加密",
-    "lockedText": "此窗口暂时无法解锁数据库。请不带“ui”启动 SyslogStudio 以打开常规窗口，并在其中输入密码。",
     "noValue": "(无)",
     "dateHint": "YYYY-MM-DD HH:MM,采用列表所用的时区"
   }

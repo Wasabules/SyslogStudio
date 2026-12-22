@@ -22,6 +22,8 @@ import (
 // listeners' settings, which only a stopped server takes.
 type serverControls struct {
 	toggle  widget.Clickable
+	certs   widget.Clickable
+	certTip kit.Tip
 	udp     listenerControl
 	tcp     listenerControl
 	tls     listenerControl
@@ -156,6 +158,9 @@ func (u *ui) config() (c models.ServerConfig, ok bool) {
 func (u *ui) updateServer(gtx C) {
 	sc := &u.server
 	sc.bind.Update(gtx, len(sc.binds))
+	if sc.certs.Clicked(gtx) && !u.s.status.Running {
+		u.tls.show(u)
+	}
 	if !sc.toggle.Clicked(gtx) || sc.asking {
 		return
 	}
@@ -191,11 +196,17 @@ func (u *ui) serverControls(gtx C) D {
 	c := u.th.C
 	sc := &u.server
 	running := u.s.status.Running
-	return kit.Flow(gtx, 10,
+	ws := []layout.Widget{
 		u.toggleButton,
 		func(gtx C) D { return u.listener(gtx, &sc.udp, "UDP") },
 		func(gtx C) D { return u.listener(gtx, &sc.tcp, "TCP") },
 		func(gtx C) D { return u.listener(gtx, &sc.tls, "TLS") },
+	}
+	if sc.tls.on.Value {
+		// An icon: with its name, the controls take a second row at 1280.
+		ws = append(ws, u.tipped(&sc.certTip, u.tr.T("server.tlsConfig"), u.th.IconButton(&sc.certs, "lock").Off(running).Layout))
+	}
+	ws = append(ws,
 		u.tipped(&sc.bindTip, u.tr.T("server.bindAddressHint"),
 			u.th.Select(&sc.bind, u.addressLabels()...).Wide(150).Off(running).Layout),
 		u.tipped(&sc.srcTip, u.tr.T("server.allowedSourcesHint"),
@@ -209,6 +220,7 @@ func (u *ui) serverControls(gtx C) D {
 			)
 		}),
 	)
+	return kit.Flow(gtx, 10, ws...)
 }
 
 // serverProblem says why the server does not run, or does not listen on all it

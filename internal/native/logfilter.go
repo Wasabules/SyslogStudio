@@ -235,7 +235,7 @@ func (b *filterBar) layout(gtx C, p *logsPage) D {
 	}[b.mode]
 	dates := u.tr.T("native.dateHint")
 
-	row := []func(C) D{
+	row := []layout.Widget{
 		th.Button(&b.sevClick, kit.Tertiary, severity).WithIcon("chevron-down").Smaller().On(len(p.filter.Severities) > 0).Layout,
 		u.tipped(&b.ipTip, u.tr.T("filter.sourceIPHint"), th.Field(&b.ip, u.tr.T("filter.sourceIP")).Code().Wide(112).Layout),
 		th.Field(&b.host, u.tr.T("filter.hostname")).Wide(105).Layout,
