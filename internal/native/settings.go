@@ -238,7 +238,7 @@ func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
 		}),
 		u.labelled(t("close.setting"), taken(pick(f, u, "closing", &p.closing, []string{"ask", "background", "quit"},
 			[]string{t("close.settingAsk"), t("close.settingBackground"), t("close.settingQuit")}, 320),
-			&p.closing, func(a string) { go u.app.SetCloseAction(a) })),
+			&p.closing, func(a string) { u.saves.add(func() { u.app.SetCloseAction(a) }) })),
 		u.labelled("", u.hint(t("close.backgroundHint"))),
 		taken(f.tick(u, "anonymous", &p.hidden, t("anonymous.setting")), &p.hidden, func(on bool) { u.setAnonymous(gtx, on) }),
 		u.hint(t("anonymous.hint")),
@@ -279,12 +279,12 @@ func (p *generalPane) zones(u *ui) []layout.Widget {
 
 func (p *generalPane) keepUpdate(u *ui) {
 	out := p.update
-	go func() {
+	u.saves.add(func() {
 		// The version skipped and the date of the last check are not this form's.
 		cfg := u.app.GetUpdateConfig()
 		cfg.AutoCheck, cfg.IntervalHours = out.AutoCheck, out.IntervalHours
 		u.app.SetUpdateConfig(cfg)
-	}()
+	})
 }
 
 func (p *generalPane) check(u *ui) layout.Widget {

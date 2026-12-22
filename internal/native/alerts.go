@@ -176,11 +176,14 @@ func (p *alertsPage) update(gtx C, u *ui) {
 // keep has the application make a change the page already shows, and shows what
 // there is when it could not.
 func (p *alertsPage) keep(u *ui, change func() bool, failed string) {
-	ask(u, change, func(done bool) {
-		if !done {
+	u.saves.add(func() {
+		if change() {
+			return
+		}
+		u.box.post(func() {
 			u.say(u.tr.T(failed), kit.StateBad)
 			p.enter(u)
-		}
+		})
 	})
 }
 
