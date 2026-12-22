@@ -86,7 +86,7 @@ func (p *backupsPane) keep(u *ui, now bool) {
 	}
 	next, was := p.cfg, p.kept
 	p.kept, p.err = next, ""
-	u.do(func() error { return u.app.SetBackupConfig(next) }, func(err error) {
+	u.save(func() error { return u.app.SetBackupConfig(next) }, func(err error) {
 		if err != nil {
 			p.err = err.Error()
 			p.cfg.Enabled, p.cfg.Schedule, p.kept = was.Enabled, was.Schedule, was
@@ -97,7 +97,7 @@ func (p *backupsPane) keep(u *ui, now bool) {
 // try runs something short, and shows why it could not be done.
 func (p *backupsPane) try(u *ui, work func() error, then func()) {
 	p.err = ""
-	u.do(work, func(err error) {
+	u.save(work, func(err error) {
 		if err != nil {
 			p.err = err.Error()
 			return

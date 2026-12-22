@@ -82,7 +82,7 @@ func (u *ui) saveServer(change func(*models.ServerConfig)) {
 	c, _ := u.config()
 	change(&c)
 	u.s.status.Config = c
-	go u.app.SaveServerConfig(c)
+	u.saves.add(func() { u.app.SaveServerConfig(c) })
 }
 
 func (d *tlsDialog) layout(gtx C, u *ui) {

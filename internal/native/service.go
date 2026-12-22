@@ -94,7 +94,7 @@ func (p *backgroundPane) session(u *ui) layout.Widget {
 	ws := []layout.Widget{u.heading(t("background.userTitle")), u.para(t("background.userText"))}
 	if s := p.set; s != nil {
 		keep := func(work func() error) {
-			u.do(work, func(err error) {
+			u.save(work, func(err error) {
 				if err != nil {
 					u.say(err.Error(), kit.StateBad)
 				}
@@ -167,7 +167,7 @@ func (p *backgroundPane) service(u *ui) layout.Widget {
 		orNil(!svc.CanInstall, u.note(kit.StateWarn, u.serviceText("background.mustBePerMachine"))))
 	if driving {
 		ws = append(ws, taken(f.tick(u, "listenOn", &p.listenOn, t("background.listenOnStart")), &p.listenOn, func(on bool) {
-			go u.app.SetListenOnStart(on)
+			u.saves.add(func() { u.app.SetListenOnStart(on) })
 		}), u.hint(t("background.listenOnStartHint")))
 	}
 

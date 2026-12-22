@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -390,5 +391,20 @@ func TestEveryZoneOfferedLoads(t *testing.T) {
 	}
 	if n < 400 {
 		t.Errorf("only %d zones", n)
+	}
+}
+
+// Two changes in a row are kept as they were made: the older one arriving
+// last would undo the other, and nothing on screen would say so.
+func TestChangesAreKeptInTheirOrder(t *testing.T) {
+	a := newFakeApp()
+	w := open(t, a, "en", nil)
+	for i := range 500 {
+		w.u.prefer("order", strconv.Itoa(i))
+	}
+	last := make(chan string, 1)
+	w.u.saves.add(func() { last <- a.pref("order") })
+	if got := <-last; got != "499" {
+		t.Errorf("the last of 500 was kept as %s", got)
 	}
 }
