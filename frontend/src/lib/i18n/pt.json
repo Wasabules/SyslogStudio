@@ -1056,6 +1056,24 @@
     "resetLater": "Mais tarde",
     "resetDone": "Nova palavra-passe definida."
   },
+  "interface": {
+    "title": "Interface",
+    "native": "Nova (nativa)",
+    "classic": "Clássica (vista web)",
+    "nativeHint": "O SyslogStudio desenha ele próprio a sua janela, sem vista web. As mesmas definições, histórico e regras da interface clássica.",
+    "classicHint": "A interface clássica, desenhada numa vista web, mantém-se para quem encontrar um problema na nova e será removida numa versão posterior. Diga-nos o que o fez mudar, para que seja corrigido primeiro.",
+    "nativeOnly": "Esta compilação inclui apenas a nova interface.",
+    "nextStart": "Tem efeito no próximo arranque do SyslogStudio.",
+    "restart": "Reiniciar agora",
+    "restartFailed": "O SyslogStudio não conseguiu reiniciar: {error}",
+    "reportHint": "Algo que a nova interface faz mal, ou não faz?",
+    "report": "Comunicar um problema",
+    "welcomeTitle": "O SyslogStudio tem uma nova interface",
+    "welcomeBody": "O SyslogStudio desenha agora ele próprio a sua janela, sem vista web. As suas definições, histórico e regras são os que já tinha.",
+    "welcomeProblem": "Se algo não funcionar como antes, diga-nos. Até ser corrigido, a interface clássica continua disponível: Definições › Geral, ou o botão abaixo.",
+    "welcomeClassic": "Usar a interface clássica",
+    "welcomeOk": "Continuar"
+  },
   "native": {
     "noValue": "(nenhum)",
     "dateHint": "AAAA-MM-DD HH:MM, no fuso horário da lista"

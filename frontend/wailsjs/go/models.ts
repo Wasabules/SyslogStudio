@@ -1,3 +1,28 @@
+export namespace app {
+	
+	export class InterfaceChoice {
+	    window: string;
+	    running: string;
+	    webview: boolean;
+	    welcomed: boolean;
+	    report: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new InterfaceChoice(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.window = source["window"];
+	        this.running = source["running"];
+	        this.webview = source["webview"];
+	        this.welcomed = source["welcomed"];
+	        this.report = source["report"];
+	    }
+	}
+
+}
+
 export namespace importer {
 	
 	export class Result {

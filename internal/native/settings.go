@@ -148,6 +148,7 @@ type generalPane struct {
 	closing  string
 	update   models.UpdateConfig
 	checking bool
+	window   interfaceChoice
 }
 
 //go:embed zones.txt
@@ -161,6 +162,7 @@ func (p *generalPane) enter(u *ui) {
 	ask(u, func() answer { return answer{u.app.GetCloseAction(), u.app.GetUpdateConfig()} }, func(a answer) {
 		p.closing, p.update = a.closing, a.update
 	})
+	p.window.enter(u)
 }
 
 // systemZone is the machine's zone as IANA names it, or its abbreviation where
@@ -229,7 +231,7 @@ func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
 	}
 	now := gtx.Now.In(u.zone)
 	abbreviation, _ := now.Zone()
-	return append(parts,
+	parts = append(parts,
 		u.labelled("", u.hint(t("settings.timezoneHint"))),
 		u.labelled(t("settings.timezonePreview"), u.th.Code(12, u.th.C.Text, u.at(now)+"  "+abbreviation+" (UTC"+now.Format("-07:00")+")").Layout),
 		taken(f.tick(u, "notify", &p.notify, t("settings.systemNotifications")), &p.notify, func(on bool) {
@@ -240,6 +242,9 @@ func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
 			[]string{t("close.settingAsk"), t("close.settingBackground"), t("close.settingQuit")}, 320),
 			&p.closing, func(a string) { go u.app.SetCloseAction(a) })),
 		u.labelled("", u.hint(t("close.backgroundHint"))),
+	)
+	parts = append(parts, p.window.parts(u, f)...)
+	return append(parts,
 		taken(f.tick(u, "anonymous", &p.hidden, t("anonymous.setting")), &p.hidden, func(on bool) { u.setAnonymous(gtx, on) }),
 		u.hint(t("anonymous.hint")),
 		orNil(u.anonymous, line(0, f.small(u, "reshuffle", kit.Secondary, t("anonymous.reshuffle"), false, func() {

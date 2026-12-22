@@ -1056,6 +1056,24 @@
     "resetLater": "後で",
     "resetDone": "新しいパスワードを設定しました。"
   },
+  "interface": {
+    "title": "インターフェース",
+    "native": "新（ネイティブ）",
+    "classic": "従来（ウェブビュー）",
+    "nativeHint": "SyslogStudio がウェブビューを使わずに自分でウィンドウを描画します。設定、履歴、ルールは従来のインターフェースと同じです。",
+    "classicHint": "ウェブビューで描画する従来のインターフェースは、新しいインターフェースで問題があった方のために残していますが、今後のバージョンで削除されます。優先して修正できるよう、切り替えた理由をお知らせください。",
+    "nativeOnly": "このビルドには新しいインターフェースのみが含まれています。",
+    "nextStart": "次回の SyslogStudio 起動時に有効になります。",
+    "restart": "今すぐ再起動",
+    "restartFailed": "SyslogStudio を再起動できませんでした: {error}",
+    "reportHint": "新しいインターフェースで正しく動かない、またはできないことがありますか？",
+    "report": "問題を報告",
+    "welcomeTitle": "SyslogStudio のインターフェースが新しくなりました",
+    "welcomeBody": "SyslogStudio はウェブビューを使わずに自分でウィンドウを描画するようになりました。設定、履歴、ルールはこれまでのままです。",
+    "welcomeProblem": "以前のように動かないことがあればお知らせください。修正されるまでは従来のインターフェースも利用できます: 設定 › 一般、または下のボタン。",
+    "welcomeClassic": "従来のインターフェースを使う",
+    "welcomeOk": "続ける"
+  },
   "native": {
     "noValue": "(なし)",
     "dateHint": "YYYY-MM-DD HH:MM(一覧のタイムゾーン)"

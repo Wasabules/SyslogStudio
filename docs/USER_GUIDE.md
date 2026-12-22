@@ -58,6 +58,17 @@ The binary is produced in `build/bin/`.
 
 > **Note:** On Linux and macOS, listening on ports below 1024 (such as the standard syslog port 514) requires root/administrator privileges. You can either run the application with elevated privileges or change the port to a value above 1024 (e.g., 1514).
 
+### The New Interface and the Classic One
+
+SyslogStudio draws its window itself. The classic interface, drawn in a web view, is kept for
+a while beside it: choose it in **Settings › General › Interface** if something does not work
+for you in the new one, and use **Report a problem** there so that it gets fixed. Both show
+the same settings, history and rules.
+
+The classic interface also opens by itself while a screen reader is running, since screen
+readers cannot read the new one yet. It opens once, too, the first time after an update from
+version 1.11 or earlier, to hand over the language, theme, columns and saved filters it kept.
+
 ## Server Configuration
 
 The **Server Controls** panel at the top of the application lets you configure which protocols to enable, their ports, and the buffer size.

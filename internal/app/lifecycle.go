@@ -5,6 +5,7 @@ import (
 	"runtime"
 
 	"SyslogStudio/internal/tray"
+	"SyslogStudio/internal/windowpref"
 )
 
 // Options is what package main hands over: how the application was started,
@@ -18,6 +19,10 @@ type Options struct {
 	// TrayPNG and TrayICO are the tray icon: Windows wants an .ico, everything
 	// else takes the PNG.
 	TrayPNG, TrayICO []byte
+	// Window is the window that runs the application, and Webview whether this
+	// build carries the classic one at all.
+	Window  windowpref.Window
+	Webview bool
 }
 
 // New makes the application, and the Lifecycle the window running it drives
@@ -30,6 +35,7 @@ type Options struct {
 func New(opts Options) (*App, *Lifecycle) {
 	a := NewApp()
 	a.bg.launched = opts.Background
+	a.drawn = drawnBy{running: opts.Window, webview: opts.Webview}
 	icon := opts.TrayPNG
 	if runtime.GOOS == "windows" {
 		icon = opts.TrayICO

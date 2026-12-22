@@ -45,6 +45,7 @@ const DEMO_ONLY = {
   ExportMessages: 'Exporting writes a file, which a web page cannot do. The desktop application can.',
   ExportSelection: 'Exporting writes a file, which a web page cannot do. The desktop application can.',
   HideToBackground: 'A web page has no system tray to hide in. The desktop application keeps receiving from there.',
+  RestartInterface: 'There is no application to restart here. The desktop application opens again in the window chosen.',
   QuitApplication: 'There is no application to quit here — close the tab instead.',
   ExportCertificate: 'Exporting writes a file, which a web page cannot do.',
   ExportCACertificate: 'Exporting writes a file, which a web page cannot do.',
@@ -98,6 +99,7 @@ let backupConfig = clone(BACKUP_CONFIG);
 let recoveryKey = clone(RECOVERY_KEY);
 let updateConfig = { checkOnStartup: true, channel: 'stable', skippedVersion: '' };
 let closeAction = 'ask';
+let chosenWindow = 'native';
 let sourceRules = clone(SOURCE_RULES);
 let sourceTemplates = clone(SOURCE_TEMPLATES);
 let sourceDevices = clone(SOURCE_DEVICES);
@@ -472,6 +474,16 @@ const HANDLERS = {
   QuitApplication: () => refuse('QuitApplication'),
   RevealWindow: () => Promise.resolve(null),
   CancelClose: () => Promise.resolve(null),
+
+  // Which window opens. A page is neither: the choice is shown, and kept as
+  // long as the page is.
+  GetInterface: () => Promise.resolve({
+    window: chosenWindow, running: 'webview', webview: true, welcomed: true,
+    report: 'https://github.com/Wasabules/SyslogStudio/issues/new?template=native-window.yml',
+  }),
+  SetInterface: (w) => { chosenWindow = w; return Promise.resolve(null); },
+  SetInterfaceWelcomed: () => Promise.resolve(null),
+  RestartInterface: () => refuse('RestartInterface'),
   OpenURL: (url) => {
     try { window.open(url, '_blank', 'noopener'); } catch { /* popup blocked */ }
     return Promise.resolve(null);
@@ -525,4 +537,5 @@ export const {
   GetSystemService, InstallSystemService, UninstallSystemService, StartSystemService, StopSystemService,
   GetServiceLink, AllowServiceAccess, GetListenOnStart, SetListenOnStart,
   GetPreferences, SavePreference,
+  GetInterface, SetInterface, SetInterfaceWelcomed, RestartInterface,
 } = API;

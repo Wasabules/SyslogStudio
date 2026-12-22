@@ -68,10 +68,12 @@ type fakeApp struct {
 	sec          secrets
 	keep         keeping
 	last         ending
+	window       app.InterfaceChoice
+	restarted    int
 }
 
 func newFakeApp() *fakeApp {
-	return &fakeApp{prefs: map[string]string{}, status: models.ServerStatus{Config: models.ServerConfig{
+	return &fakeApp{prefs: map[string]string{}, window: app.InterfaceChoice{Window: "native", Running: "native", Webview: true, Welcomed: true, Report: "https://example.com/report"}, status: models.ServerStatus{Config: models.ServerConfig{
 		UDPEnabled: true, UDPPort: 514, TCPPort: 1514, TLSPort: 6514, MaxConnsPerIP: 128,
 		CertFile: "/etc/cert.pem", AllowedSources: []string{"10.0.0.0/8"},
 	}}}

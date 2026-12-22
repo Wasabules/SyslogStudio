@@ -10,6 +10,7 @@
     import { dbStatsVersion, historyResult } from '../lib/stores';
     import type { CleanupSchedule, StorageConfig, StorageStats } from '../lib/stores';
     import RetentionSettings from './RetentionSettings.svelte';
+    import InterfaceSettings from './InterfaceSettings.svelte';
 
     // What the close button does. Held here rather than in a store because it
     // lives in the Go configuration, not in browser storage: the decision has
@@ -595,6 +596,8 @@
                         </div>
                         <span class="hint">{$_('close.backgroundHint')}</span>
                     </div>
+
+                    <InterfaceSettings />
 
                     <div class="form-group-with-hint">
                         <div class="form-group checkbox-group">

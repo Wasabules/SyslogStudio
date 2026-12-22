@@ -94,6 +94,7 @@ type ui struct {
 	rule          *ruleEditor
 	question      confirm
 	closing       closeDialog
+	welcome       welcomeDialog
 	// shown are the dialogs drawn so far in this frame, the one on top last,
 	// and wasShown those of the frame before.
 	shown, wasShown []*kit.Dialog
@@ -272,6 +273,7 @@ func (u *ui) layout(gtx C) D {
 		if d := u.installing; d != nil && d.layout(gtx, u) {
 			u.installing = nil
 		}
+		u.welcome.layout(gtx, u)
 		u.question.layout(gtx, u)
 	}
 	u.closing.layout(gtx, u) // Whatever is shown, a lock included.

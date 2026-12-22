@@ -58,6 +58,9 @@ type App struct {
 
 	// window is the tray, and whether the application is quitting.
 	window windowState
+
+	// drawn is which of the two windows this is (interface.go).
+	drawn drawnBy
 	// bg is how this run started and what that still owes: listeners to
 	// start, a window to hide again.
 	bg backgroundState

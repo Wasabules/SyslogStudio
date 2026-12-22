@@ -1056,6 +1056,24 @@
     "resetLater": "Later",
     "resetDone": "New password set."
   },
+  "interface": {
+    "title": "Interface",
+    "native": "New (native)",
+    "classic": "Classic (web view)",
+    "nativeHint": "SyslogStudio draws its window itself, without a web view. Same settings, history and rules as the classic interface.",
+    "classicHint": "The classic interface, drawn in a web view, stays for whoever meets a problem in the new one, and will be removed in a later version. Please tell us what made you switch, so it is fixed first.",
+    "nativeOnly": "This build carries the new interface alone.",
+    "nextStart": "Takes effect the next time SyslogStudio starts.",
+    "restart": "Restart now",
+    "restartFailed": "SyslogStudio could not start again: {error}",
+    "reportHint": "Something the new interface does wrong, or does not do?",
+    "report": "Report a problem",
+    "welcomeTitle": "SyslogStudio has a new interface",
+    "welcomeBody": "SyslogStudio now draws its window itself, without a web view. Your settings, history and rules are the ones you had.",
+    "welcomeProblem": "If something does not work as it did, please tell us. Until it is fixed, the classic interface is still there: Settings › General, or the button below.",
+    "welcomeClassic": "Use the classic interface",
+    "welcomeOk": "Continue"
+  },
   "native": {
     "noValue": "(none)",
     "dateHint": "YYYY-MM-DD HH:MM, in the time zone the list is shown in"

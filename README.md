@@ -482,6 +482,12 @@ cd frontend && npm install && cd ..
 
 ### Development
 
+SyslogStudio has two windows while it moves from one to the other
+([`design/native-ui.md`](design/native-ui.md)): the one it draws itself in Go
+(`internal/native`), which opens by default, and the classic one in a web view (`frontend/`).
+`SyslogStudio ui` and `SyslogStudio classic` open one or the other whatever the settings say.
+`wails dev` works on the classic one.
+
 ```bash
 wails dev
 ```
@@ -494,7 +500,7 @@ bridged — handy for anything that is easier to inspect with devtools.
 
 ```bash
 wails build
-wails build -ldflags "-X main.AppVersion=v1.4.0"   # with a version, for the updater
+wails build -ldflags "-X SyslogStudio/internal/updater.AppVersion=v1.4.0"   # with a version, for the updater
 ```
 
 ### Tests

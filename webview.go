@@ -21,5 +21,5 @@ func runWebview(opts app.Options) error {
 	if err != nil {
 		return err
 	}
-	return webview.Run(webview.Options{App: opts, Assets: distFS})
+	return webview.Run(webview.Options{App: opts, Assets: distFS, Tool: generatingBindings})
 }

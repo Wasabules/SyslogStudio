@@ -24,6 +24,9 @@ type Options struct {
 	App app.Options
 	// Assets is the built interface (frontend/dist).
 	Assets fs.FS
+	// Tool says Wails builds this to write the bindings, which opens no window
+	// and must leave the person's own SyslogStudio alone.
+	Tool bool
 }
 
 // Run starts SyslogStudio in its webview window and returns once it has
@@ -35,7 +38,7 @@ func Run(opts Options) error {
 	a, life := app.New(opts.App)
 	// Before Wails's own lock, which knows only windows of its own kind: this
 	// one finds the native window too.
-	if !life.Claim() {
+	if !opts.Tool && !life.Claim() {
 		return nil
 	}
 

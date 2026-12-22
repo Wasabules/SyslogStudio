@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"SyslogStudio/internal/app"
 	"SyslogStudio/internal/importer"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/native/kit"
@@ -33,6 +34,10 @@ type source interface {
 	QuitApplication()
 	HideToBackground()
 	CancelClose()
+	GetInterface() app.InterfaceChoice
+	SetInterface(window string) error
+	SetInterfaceWelcomed() error
+	RestartInterface() error
 	IsTrayAvailable() bool
 	SetTrayLabels(show, quit string)
 
@@ -262,6 +267,7 @@ func (u *ui) reload(fresh bool) {
 		}
 	})
 	u.warn()
+	u.introduce()
 }
 
 // warn says what went wrong, or is wrong, before there was a window to say it.

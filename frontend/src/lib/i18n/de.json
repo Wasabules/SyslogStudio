@@ -1056,6 +1056,24 @@
     "resetLater": "Später",
     "resetDone": "Neues Passwort festgelegt."
   },
+  "interface": {
+    "title": "Oberfläche",
+    "native": "Neu (nativ)",
+    "classic": "Klassisch (Web-Ansicht)",
+    "nativeHint": "SyslogStudio zeichnet sein Fenster selbst, ohne Web-Ansicht. Dieselben Einstellungen, derselbe Verlauf und dieselben Regeln wie in der klassischen Oberfläche.",
+    "classicHint": "Die klassische Oberfläche in einer Web-Ansicht bleibt für alle, die in der neuen auf ein Problem stoßen, und wird in einer späteren Version entfernt. Bitte sagen Sie uns, warum Sie gewechselt haben, damit es zuerst behoben wird.",
+    "nativeOnly": "Dieser Build enthält nur die neue Oberfläche.",
+    "nextStart": "Wird beim nächsten Start von SyslogStudio wirksam.",
+    "restart": "Jetzt neu starten",
+    "restartFailed": "SyslogStudio konnte nicht neu gestartet werden: {error}",
+    "reportHint": "Macht die neue Oberfläche etwas falsch oder gar nicht?",
+    "report": "Problem melden",
+    "welcomeTitle": "SyslogStudio hat eine neue Oberfläche",
+    "welcomeBody": "SyslogStudio zeichnet sein Fenster jetzt selbst, ohne Web-Ansicht. Ihre Einstellungen, Ihr Verlauf und Ihre Regeln sind dieselben wie zuvor.",
+    "welcomeProblem": "Wenn etwas nicht mehr so funktioniert wie vorher, sagen Sie es uns bitte. Bis es behoben ist, gibt es weiterhin die klassische Oberfläche: Einstellungen › Allgemein, oder die Schaltfläche unten.",
+    "welcomeClassic": "Klassische Oberfläche verwenden",
+    "welcomeOk": "Weiter"
+  },
   "native": {
     "noValue": "(ohne)",
     "dateHint": "JJJJ-MM-TT HH:MM, in der Zeitzone der Liste"

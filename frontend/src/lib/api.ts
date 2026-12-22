@@ -357,6 +357,19 @@ export const cancelClose = (): Promise<void> => callGo('CancelClose');
 export const isTrayAvailable = (): Promise<boolean> => callGo('IsTrayAvailable');
 export const getCloseAction = (): Promise<CloseAction> => callGo('GetCloseAction');
 export const setCloseAction = (a: CloseAction): Promise<void> => callGo('SetCloseAction', a);
+
+// Which window SyslogStudio opens: the one it draws itself, or this one.
+export interface InterfaceChoice {
+    window: 'native' | 'webview';
+    running: 'native' | 'webview';
+    webview: boolean;
+    welcomed: boolean;
+    report: string;
+}
+export const getInterface = (): Promise<InterfaceChoice> => callGo('GetInterface');
+export const setInterface = (w: InterfaceChoice['window']): Promise<void> => callGo('SetInterface', w);
+export const restartInterface = (): Promise<void> => callGo('RestartInterface');
+
 export const setTrayLabels = (show: string, quit: string): Promise<void> =>
     callGo('SetTrayLabels', show, quit);
 
