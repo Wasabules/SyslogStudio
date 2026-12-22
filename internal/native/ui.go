@@ -80,8 +80,19 @@ type ui struct {
 	settings settingsDialog
 	tls      tlsDialog
 	unlock   unlockScreen
-	rule     *ruleEditor
-	question confirm
+
+	// The dialogs open, if any: a backup's destination, a backup to open, the
+	// service to install or remove, a file to import.
+	destination *destinationEditor
+	opening     *backupDialog
+	installing  *serviceDialog
+	importing   *importDialog
+
+	updates       updateBanner
+	serviceBanner serviceBanner
+	backupBanner  backupBanner
+	rule          *ruleEditor
+	question      confirm
 	// shown are the dialogs drawn so far in this frame, the one on top last,
 	// and wasShown those of the frame before.
 	shown, wasShown []*kit.Dialog
@@ -239,6 +250,18 @@ func (u *ui) layout(gtx C) D {
 		if u.rule != nil && u.rule.layout(gtx, u) {
 			u.rule = nil
 		}
+		if d := u.importing; d != nil && d.layout(gtx, u) {
+			u.importing = nil
+		}
+		if d := u.destination; d != nil && d.layout(gtx, u) {
+			u.destination = nil
+		}
+		if d := u.opening; d != nil && d.layout(gtx, u) {
+			u.opening = nil
+		}
+		if d := u.installing; d != nil && d.layout(gtx, u) {
+			u.installing = nil
+		}
 		u.question.layout(gtx, u)
 	}
 	u.th.Toasts(&u.toasts).Layout(gtx)
@@ -251,6 +274,8 @@ func (u *ui) shell(gtx C) D {
 		layout.Rigid(u.sidebar),
 		layout.Flexed(1, func(gtx C) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx C) D { return u.updates.layout(gtx, u) }),
+				layout.Rigid(func(gtx C) D { return u.serviceBanner.layout(gtx, u) }),
 				layout.Rigid(u.serverProblem),
 				layout.Rigid(u.anonymousBanner),
 				layout.Flexed(1, func(gtx C) D {

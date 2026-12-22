@@ -174,7 +174,7 @@ func (p *storagePane) retention(u *ui) []layout.Widget {
 						cfg.Compaction = models.CompactAuto
 					}
 				})),
-			orNil(every != "", u.labelled("", p.when(u))),
+			orNil(every != "", u.labelled("", u.schedule(f, &cfg.Cleanup))),
 			u.labelled("", u.hint(t(map[bool]string{true: "storage.continuousHint", false: "storage.scheduleHint"}[every == ""]))),
 		)
 	}
@@ -195,9 +195,10 @@ func withValue(values []int, v int) []int {
 	return values
 }
 
-// when is the day and the hour of a scheduled cleanup.
-func (p *storagePane) when(u *ui) layout.Widget {
-	f, t, c := &p.f, u.tr.T, &p.cfg.Cleanup
+// schedule is the day and the hour of what is done every so often: a cleanup,
+// a backup.
+func (u *ui) schedule(f *form, c *models.CleanupSchedule) layout.Widget {
+	t := u.tr.T
 	word := func(key string) layout.Widget { return u.th.Label(12, u.th.C.Muted, t(key)).Layout }
 	var ws []layout.Widget
 	switch c.Every {

@@ -66,6 +66,7 @@ type fakeApp struct {
 	devices      []models.SourceDevice
 	reread       models.RereadOptions
 	sec          secrets
+	keep         keeping
 }
 
 func newFakeApp() *fakeApp {
