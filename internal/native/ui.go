@@ -37,6 +37,15 @@ var pages = []struct{ key, icon string }{
 	{"nav.simulator", "simulator"},
 }
 
+// The pages' places in pages.
+const (
+	pageLogs = iota
+	pageStats
+	pageAlerts
+	pageRouting
+	pageSimulator
+)
+
 // ui is the window. Everything in it belongs to the goroutine that draws; the
 // others reach it through box.
 type ui struct {
@@ -62,6 +71,8 @@ type ui struct {
 
 	server serverControls
 	logs   logsPage
+	stats  statsPage
+	alerts alertsPage
 	toasts kit.Toasts
 
 	// masks are the stand-ins anonymous mode shows; zone is where the times
@@ -127,11 +138,19 @@ func (u *ui) setAnonymous(gtx C, on bool) {
 	u.toasts.Add(u.tr.T(said), kind, gtx.Now)
 }
 
+// open goes to a page, which asks for what it shows.
+func (u *ui) open(page int) {
+	u.page = page
+	if page == pageAlerts {
+		u.alerts.enter(u)
+	}
+}
+
 // update reads what the last frame's input asked for.
 func (u *ui) update(gtx C) {
 	for i := range u.nav {
 		if u.nav[i].click.Clicked(gtx) {
-			u.page = i
+			u.open(i)
 		}
 	}
 	if u.theme.click.Clicked(gtx) {
@@ -179,7 +198,7 @@ func (u *ui) layout(gtx C) D {
 			return u.shell(gtx)
 		}),
 	)
-	if u.page == 0 && u.s.loaded && u.s.conflict == "" && !u.s.locked {
+	if u.page == pageLogs && u.s.loaded && u.s.conflict == "" && !u.s.locked {
 		u.logs.overlay(gtx)
 	}
 	u.th.Toasts(&u.toasts).Layout(gtx)
@@ -195,8 +214,13 @@ func (u *ui) shell(gtx C) D {
 				layout.Rigid(u.serverProblem),
 				layout.Rigid(u.anonymousBanner),
 				layout.Flexed(1, func(gtx C) D {
-					if u.page == 0 {
+					switch u.page {
+					case pageLogs:
 						return u.logs.layout(gtx)
+					case pageStats:
+						return u.stats.layout(gtx, u)
+					case pageAlerts:
+						return u.alerts.layout(gtx, u)
 					}
 					p := pages[u.page]
 					return u.notice(gtx, p.icon, u.tr.T(p.key), u.tr.T("native.notYet"), nil)

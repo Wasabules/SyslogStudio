@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -440,23 +441,29 @@ func TestASavedFilterIsWrittenWholeForTheWebview(t *testing.T) {
 	}
 }
 
-// Every text the page can ask for is in English, which the others are held to.
-func TestTheLogPagesTextsExist(t *testing.T) {
+// Every text the window can ask for is in English, which the others are held to.
+func TestTheTextsAskedForExist(t *testing.T) {
 	en, err := i18n.Load(os.DirFS("../../frontend/src/lib/i18n"), "en")
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := exec.Command("sh", "-c", `cat log*.go`).Output()
+	src, err := exec.Command("sh", "-c", `cat $(ls *.go | grep -v _test)`).Output()
 	if err != nil {
 		t.Skip("no shell here:", err)
 	}
 	n := 0
-	for _, part := range strings.Split(string(src), `"`) {
-		if (strings.HasPrefix(part, "log.") || strings.HasPrefix(part, "filter.") || strings.HasPrefix(part, "native.")) && !strings.HasSuffix(part, ".") {
-			n++
-			if en.T(part) == part {
-				t.Errorf("no text %s", part)
-			}
+	sections := map[string]bool{}
+	for _, s := range strings.Fields("common nav statusBar server filter import log dashboard tls settings alerts encryption update warnings simulator anonymous notify close background sources storage backup recovery native") {
+		sections[s] = true
+	}
+	for _, part := range regexp.MustCompile(`"([a-z][A-Za-z]+\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)"`).FindAllStringSubmatch(string(src), -1) {
+		section, _, _ := strings.Cut(part[1], ".")
+		if !sections[section] {
+			continue // A file's name, a column's.
+		}
+		n++
+		if !en.Has(part[1]) {
+			t.Errorf("no text %s", part[1])
 		}
 	}
 	if n < 60 {

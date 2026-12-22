@@ -48,6 +48,8 @@ type fakeApp struct {
 	cleared      int
 	queries      []models.QueryOptions
 	exports      []exportAsked
+	rules        []models.AlertRule
+	stats        models.ServerStats
 }
 
 func newFakeApp() *fakeApp {
@@ -64,7 +66,12 @@ func (a *fakeApp) GetServerStatus() models.ServerStatus {
 	defer a.mu.Unlock()
 	return a.status
 }
-func (a *fakeApp) GetStats() models.ServerStats { return models.ServerStats{MessagesPerSec: 2.5} }
+func (a *fakeApp) GetStats() models.ServerStats {
+	if a.stats.TotalMessages > 0 {
+		return a.stats
+	}
+	return models.ServerStats{MessagesPerSec: 2.5}
+}
 func (a *fakeApp) GetStorageStats() models.StorageStats {
 	return models.StorageStats{MessageCount: 12345, DatabaseSizeMB: 3.25}
 }
@@ -538,24 +545,35 @@ func TestDraw(t *testing.T) {
 			w.frame()
 			time.Sleep(20 * time.Millisecond)
 		}
-		gpu, err := headless.NewWindow(c.size.X, c.size.Y)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := gpu.Frame(&w.ops); err != nil {
-			t.Fatal(err)
-		}
-		img := image.NewRGBA(image.Rectangle{Max: c.size})
-		if err := gpu.Screenshot(img); err != nil {
-			t.Fatal(err)
-		}
-		gpu.Release()
-		f, err := os.Create(filepath.Join(dir, c.name+".png"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := errors.Join(png.Encode(f, img), f.Close()); err != nil {
-			t.Fatal(err)
-		}
+		w.shot(c.name)
+	}
+}
+
+// shot writes what the window shows, when asked for (SYSLOGSTUDIO_SHOTS).
+func (w *window) shot(name string) {
+	w.t.Helper()
+	dir := os.Getenv("SYSLOGSTUDIO_SHOTS")
+	if dir == "" {
+		return
+	}
+	for range 3 {
+		w.frame()
+		time.Sleep(20 * time.Millisecond)
+	}
+	gpu, err := headless.NewWindow(w.size.X, w.size.Y)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	defer gpu.Release()
+	img := image.NewRGBA(image.Rectangle{Max: w.size})
+	if err := errors.Join(gpu.Frame(&w.ops), gpu.Screenshot(img)); err != nil {
+		w.t.Fatal(err)
+	}
+	f, err := os.Create(filepath.Join(dir, name+".png"))
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if err := errors.Join(png.Encode(f, img), f.Close()); err != nil {
+		w.t.Fatal(err)
 	}
 }
