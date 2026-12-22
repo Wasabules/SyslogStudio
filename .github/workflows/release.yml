@@ -1,250 +1,90 @@
 name: Release
 
+# Builds a version's files, then waits for its approval, and only then signs and
+# publishes them: what was downloaded from the run and tried is, byte for byte,
+# what gets released. Refused, nothing was published.
+#
+# Started from the Actions tab with a version number, on main, which creates the
+# tag once approved; or by pushing a v* tag. See .github/RELEASING.md.
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, such as v1.12.0
+        type: string
+        required: true
   push:
     tags: ["v*"]
 
-# The three build jobs run untrusted third-party code (npm packages, Go
-# modules, the Wails CLI) and only need to read the repo. Write access is
-# granted to the `release` job alone, which is what publishes the signed
-# assets — so a compromised build dependency cannot rewrite the repository or
-# tamper with an existing release.
+# Write access is granted to the `release` job alone, which is what publishes
+# the signed assets — so a compromised build dependency cannot rewrite the
+# repository or tamper with an existing release.
 permissions:
   contents: read
 
-# Nothing in this workflow is restored from a cache: not Go's module and build
-# caches, not npm's, not a compiled Wails CLI. Caches are written by CI runs,
-# which run every pull request's dependencies, and whatever one of them left
-# there would be compiled into a signed release. Every byte comes from the Go
-# module proxy and the npm registry instead, checked against go.sum and
-# package-lock.json; it costs about a minute a build, once per release.
-#
-# Each job has a time limit: GitHub's default of six hours would let a stuck
-# build hold the release, and a macOS runner, for the whole of it.
-
-# Asset names are FIXED (no version in the filename) so the in-app updater can
-# match them by constant name across releases:
-#   SyslogStudio-windows-amd64.exe          raw exe   (self-update, portable)
-#   SyslogStudio-windows-amd64-setup.exe    NSIS installer
-#   SyslogStudio-windows-amd64.zip          portable zip (manual download)
-#   SyslogStudio-macos-universal.dmg        DMG (manual download / macOS update)
-#   SyslogStudio-macos-universal.zip        zipped .app
-#   SyslogStudio-linux-amd64                raw binary (self-update, portable)
-#   SyslogStudio-linux-amd64.deb            Debian package
-#   SyslogStudio-linux-amd64.tar.gz         portable tarball
-#   SyslogStudio-checksums.txt(.sig)        SHA-256 manifest + Ed25519 signature
-
 jobs:
-  build-windows:
-    name: Windows (amd64)
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          # Vite 8 requires ^20.19 || >=22.12. Pinning the major to 22 rather
-          # than 20 keeps that satisfied without depending on which 20.x the
-          # runner happens to resolve.
-          node-version: "22"
-          package-manager-cache: false
-      - name: Install NSIS
-        # Pinned: the installer that ships is built by this makensis, and an
-        # unpinned install takes whatever Chocolatey serves that day. Bumped by
-        # hand, since Dependabot does not read a `run:` step.
-        run: |
-          choco install nsis -y --version 3.13.0
-          Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\NSIS"
-      - name: Verify NSIS
-        run: makensis /VERSION
-      - name: Install Wails
-        # The version go.mod requires of wails/v2, compiled from source: this
-        # CLI produces the binaries that are then checksummed and signed, so it
-        # comes from the module proxy, checked against go.sum, never from a
-        # cache (see the top of this file).
-        uses: ./.github/actions/wails-cli
-      - name: Install frontend deps
-        run: npm ci
-        working-directory: frontend
-      - name: Set product version from tag
-        shell: bash
-        run: |
-          # Propagate the release tag into wails.json so NSIS embeds the real
-          # version in the Add/Remove Programs registry (DisplayVersion) and in
-          # the exe's VERSIONINFO. Without this, Wails falls back to its default
-          # "1.0.0" regardless of the tag (issue #3).
-          v="${GITHUB_REF_NAME#v}"
-          tmp="$(mktemp)"
-          jq --arg v "$v" '.info.productVersion = $v' wails.json > "$tmp" && mv "$tmp" wails.json
-          echo "wails.json info.productVersion set to $v"
-      - name: Build with NSIS
-        # The tag reaches the build through the environment, never as a
-        # github.ref_name expression written into the script: an expression is
-        # pasted into the script's source before the shell reads it, so a tag
-        # named to look like code would run as code. Only maintainers can push
-        # a tag; this keeps the tag data whoever names it. Same in every job.
-        run: wails build -nsis -ldflags "-X SyslogStudio/internal/updater.AppVersion=$env:GITHUB_REF_NAME"
-      - name: Package assets
-        shell: bash
-        run: |
-          cp build/bin/SyslogStudio.exe SyslogStudio-windows-amd64.exe
-          mv build/bin/*installer*.exe SyslogStudio-windows-amd64-setup.exe
-          powershell -Command "Compress-Archive -Path build/bin/SyslogStudio.exe -DestinationPath SyslogStudio-windows-amd64.zip"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-amd64
-          path: |
-            SyslogStudio-windows-amd64.exe
-            SyslogStudio-windows-amd64-setup.exe
-            SyslogStudio-windows-amd64.zip
-
-  build-macos:
-    name: macOS (universal)
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-          package-manager-cache: false
-      - name: Install Wails
-        # The version go.mod requires of wails/v2, compiled from source: this
-        # CLI produces the binaries that are then checksummed and signed, so it
-        # comes from the module proxy, checked against go.sum, never from a
-        # cache (see the top of this file).
-        uses: ./.github/actions/wails-cli
-      - name: Install frontend deps
-        run: npm ci
-        working-directory: frontend
-      - name: Set product version from tag
-        shell: bash
-        run: |
-          # Same as the Windows job: propagate the tag into wails.json so the
-          # macOS bundle's CFBundleShortVersionString reflects the real version
-          # instead of Wails's default "1.0.0".
-          v="${GITHUB_REF_NAME#v}"
-          tmp="$(mktemp)"
-          jq --arg v "$v" '.info.productVersion = $v' wails.json > "$tmp" && mv "$tmp" wails.json
-          echo "wails.json info.productVersion set to $v"
-      - name: Build
-        run: wails build -platform darwin/universal -ldflags "-X SyslogStudio/internal/updater.AppVersion=$GITHUB_REF_NAME"
-      - name: Package assets
-        run: |
-          (cd build/bin && zip -r "../../SyslogStudio-macos-universal.zip" SyslogStudio.app)
-          mkdir -p dmg-staging
-          cp -r build/bin/SyslogStudio.app dmg-staging/
-          ln -s /Applications dmg-staging/Applications
-          hdiutil create -volname "SyslogStudio" -srcfolder dmg-staging -ov -format UDZO \
-            "SyslogStudio-macos-universal.dmg"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos-universal
-          path: |
-            SyslogStudio-macos-universal.zip
-            SyslogStudio-macos-universal.dmg
-
-  build-linux:
-    name: Linux (amd64)
+  version:
+    name: Version
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-          package-manager-cache: false
-      - name: Install dependencies
-        # Normally done in well under a minute. The runner's Ubuntu mirror once
-        # crawled at 20 kB/s and held the v1.7.0 release for half an hour: the
-        # action moves to archive.ubuntu.com when it does, and the limit is for
-        # a network that does not answer at all.
-        timeout-minutes: 15
-        uses: ./.github/actions/linux-deps
-      - name: Install Wails
-        # The version go.mod requires of wails/v2, compiled from source: this
-        # CLI produces the binaries that are then checksummed and signed, so it
-        # comes from the module proxy, checked against go.sum, never from a
-        # cache (see the top of this file).
-        uses: ./.github/actions/wails-cli
-      - name: Install frontend deps
-        run: npm ci
-        working-directory: frontend
-      - name: Build
-        run: wails build -tags webkit2_41 -ldflags "-X SyslogStudio/internal/updater.AppVersion=$GITHUB_REF_NAME"
-      - name: Package assets
+      - name: Check the version, and the commit
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.version }}
         run: |
-          cp build/bin/SyslogStudio SyslogStudio-linux-amd64
-          tar -czf "SyslogStudio-linux-amd64.tar.gz" -C build/bin SyslogStudio
-          DEB_VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p pkg/DEBIAN pkg/usr/bin pkg/usr/share/applications pkg/usr/share/icons/hicolor/256x256/apps
-          cp build/bin/SyslogStudio pkg/usr/bin/syslogstudio
-          chmod 755 pkg/usr/bin/syslogstudio
-          cp build/linux/syslogstudio.desktop pkg/usr/share/applications/
-          cp build/appicon.png pkg/usr/share/icons/hicolor/256x256/apps/syslogstudio.png
-          cat > pkg/DEBIAN/control << EOF
-          Package: syslogstudio
-          Version: ${DEB_VERSION}
-          Section: utils
-          Architecture: amd64
-          Maintainer: Geoffrey Lecoq
-          Description: Lightweight desktop syslog viewer and analyzer
-           Multi-protocol syslog server (UDP, TCP, TLS) with real-time log viewing,
-           filtering, alerts, and statistics dashboard.
-          Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libegl1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxfixes3
-          Recommends: pkexec | policykit-1
-          EOF
-          # An upgrade replaces the executable the system service runs:
-          # restart it, so the service and the window are the same version.
-          cat > pkg/DEBIAN/postinst << 'EOF'
-          #!/bin/sh
-          set -e
-          if [ -d /run/systemd/system ] && systemctl is-active --quiet syslogstudio.service; then
-            systemctl restart syslogstudio.service || true
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then version="$ASKED"; fi
+          # Three numbers and nothing else: what the updater compares, and what
+          # Windows accepts in an executable.
+          if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::A version is written v1.12.0."
+            exit 1
           fi
-          EOF
-          # Removing the package removes what the service runs: remove the
-          # service too, keeping its data. An upgrade leaves it be.
-          cat > pkg/DEBIAN/prerm << 'EOF'
-          #!/bin/sh
-          set -e
-          if [ "$1" = remove ] && [ -f /etc/systemd/system/syslogstudio.service ]; then
-            /usr/bin/syslogstudio service uninstall || true
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::A release is made from main."
+              exit 1
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
+              echo "::error::$version already exists."
+              exit 1
+            fi
           fi
-          EOF
-          chmod 755 pkg/DEBIAN/postinst pkg/DEBIAN/prerm
-          dpkg-deb --build pkg "SyslogStudio-linux-amd64.deb"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: linux-amd64
-          path: |
-            SyslogStudio-linux-amd64
-            SyslogStudio-linux-amd64.deb
-            SyslogStudio-linux-amd64.tar.gz
+          # The release does not run the tests again: CI has, on this commit.
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)"
+          if [ "$passed" = 0 ]; then
+            echo "::error::CI has not passed on this commit, or not yet: wait for it, then run this again."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
 
   release:
-    name: Create release
-    needs: [build-windows, build-macos, build-linux]
+    name: Release ${{ needs.version.outputs.version }}
+    needs: [version, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Where the approval is asked: the repository's settings name who gives it.
+    # The run waits up to thirty days, as long as its files are kept.
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.version }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     permissions:
       contents: write
       # Build provenance: id-token to get the OIDC token that proves the
@@ -263,13 +103,23 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: The version is still free
+        # Two runs may have waited for an approval with the same number.
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::$VERSION was released meanwhile."
+            exit 1
+          fi
       - name: Generate checksums
         working-directory: artifacts
         run: |
           # The first line binds the signed manifest to this release tag; the
           # app rejects a manifest whose version doesn't match (replay guard).
           {
-            echo "version ${GITHUB_REF_NAME}"
+            echo "version ${VERSION}"
             sha256sum SyslogStudio-windows-* SyslogStudio-macos-* SyslogStudio-linux-*
           } > SyslogStudio-checksums.txt
       - name: Sign checksums
@@ -291,7 +141,7 @@ jobs:
       # instead. The release skill's check after publishing stays: it reads
       # what GitHub actually serves.
       - name: Verify as the updater will
-        run: go run ./tools/updatersign verify artifacts "$GITHUB_REF_NAME"
+        run: go run ./tools/updatersign verify artifacts "$VERSION"
       # Signed, verifiable provenance for every published asset: which workflow,
       # which commit, which runner produced these exact bytes. It answers a
       # question the Ed25519 manifest signature does not — that signature proves
@@ -318,5 +168,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          # For a release started by hand, this creates the tag, on the commit
+          # the files were built from.
+          tag_name: ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: artifacts/*
