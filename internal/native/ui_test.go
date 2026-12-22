@@ -44,9 +44,6 @@ type fakeApp struct {
 	stopped  int
 	prefs    map[string]string
 
-	// source is nil: what a test does not answer for, it must not be asked.
-	source
-
 	held, stored []models.SyslogMessage
 	cleared      int
 	queries      []models.QueryOptions

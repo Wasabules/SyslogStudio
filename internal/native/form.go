@@ -9,8 +9,6 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
@@ -40,20 +38,6 @@ func ask[T any](u *ui, get func() T, then func(T)) {
 	go func() {
 		v := get()
 		u.box.post(func() { then(v) })
-	}()
-}
-
-// do runs something that may fail, and says the error unless done takes it.
-func (u *ui) do(work func() error, done func(error)) {
-	go func() {
-		err := work()
-		u.box.post(func() {
-			if done != nil {
-				done(err)
-			} else if err != nil {
-				u.say(err.Error(), kit.StateBad)
-			}
-		})
 	}()
 }
 
@@ -157,14 +141,6 @@ func (u *ui) labelled(name string, w layout.Widget) layout.Widget {
 // heading is a page's or a part's title, hint what is said under a control.
 func (u *ui) heading(s string) layout.Widget { return u.th.Label(14, u.th.C.Text, s).Bold().Layout }
 
-func (u *ui) hint(s string) layout.Widget {
-	return u.th.Label(11, u.th.C.Muted, s).Wrapped(12).Layout
-}
-
-func (u *ui) para(s string) layout.Widget {
-	return u.th.Label(12, u.th.C.TextLight, s).Wrapped(20).Layout
-}
-
 // empty says a list holds nothing.
 func (u *ui) empty(s string) layout.Widget {
 	return func(gtx C) D {
@@ -172,25 +148,6 @@ func (u *ui) empty(s string) layout.Widget {
 		return layout.UniformInset(14).Layout(gtx, func(gtx C) D {
 			return layout.Center.Layout(gtx, u.th.Label(12, u.th.C.Muted, s).Wrapped(4).Layout)
 		})
-	}
-}
-
-// note is a paragraph on a tint of its state's colour, with what can be done
-// about it, if anything, under it.
-func (u *ui) note(kind kit.State, s string, actions ...layout.Widget) layout.Widget {
-	return func(gtx C) D {
-		col := u.th.C.Kind(kind)
-		gtx.Constraints.Min = image.Pt(gtx.Constraints.Max.X, 0)
-		m := op.Record(gtx.Ops)
-		dims := layout.Inset{Left: 12, Right: 12, Top: 8, Bottom: 8}.Layout(gtx, func(gtx C) D {
-			return column(8, u.th.Label(12, u.th.C.Text, s).Wrapped(20).Layout, orNil(len(actions) > 0, line(8, actions...)))(gtx)
-		})
-		call := m.Stop()
-		r := image.Rectangle{Max: dims.Size}
-		kit.Fill(gtx, kit.Wash(col, 0.12), r, gtx.Dp(4))
-		paint.FillShape(gtx.Ops, col, clip.Rect{Max: image.Pt(gtx.Dp(3), r.Max.Y)}.Op())
-		call.Add(gtx.Ops)
-		return dims
 	}
 }
 
@@ -262,47 +219,6 @@ func (u *ui) bar(share float64, height unit.Dp, col color.NRGBA) layout.Widget {
 		}
 		return D{Size: size}
 	}
-}
-
-// confirm is a question before something that cannot be undone.
-type confirm struct {
-	dlg         kit.Dialog
-	yes, no     widget.Clickable
-	title, text string
-	word        string
-	do          func()
-}
-
-func (q *confirm) asking() bool { return q.do != nil }
-
-// ask opens it. do runs on the goroutine that draws.
-func (q *confirm) ask(title, text, word string, do func()) {
-	q.title, q.text, q.word, q.do = title, text, word, do
-}
-
-func (q *confirm) update(gtx C) {
-	if q.do == nil {
-		return
-	}
-	switch {
-	case q.yes.Clicked(gtx):
-		do := q.do
-		q.do = nil
-		do()
-	case q.no.Clicked(gtx), q.dlg.Dismissed(gtx), escaped(gtx):
-		q.do = nil
-	}
-}
-
-func (q *confirm) layout(gtx C, u *ui) {
-	if q.do == nil {
-		return
-	}
-	u.th.Dialog(&q.dlg, q.title).WithIcon("triangle-alert").Wide(460).Fitted().Layout(gtx,
-		func(gtx C) D { return layout.UniformInset(18).Layout(gtx, u.para(q.text)) },
-		atRight(line(8,
-			u.th.Button(&q.no, kit.Secondary, u.tr.T("alerts.cancel")).Layout,
-			u.th.Button(&q.yes, kit.Danger, q.word).Layout)))
 }
 
 // atRight is w against the right edge: a form's buttons.
