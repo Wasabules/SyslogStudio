@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"SyslogStudio/internal/models"
+	"SyslogStudio/internal/notify"
 )
 
 // source is what the window asks of the application. *app.App is one; a test
@@ -33,6 +34,27 @@ type source interface {
 	DeleteAlertRule(id string) bool
 	GetAlertHistory() []models.AlertEvent
 	ClearAlertHistory()
+
+	GetNotifyRoutes() []notify.Route
+	GetNotifySinks() []notify.SinkConfig
+	SaveNotifyRoute(notify.Route) error
+	DeleteNotifyRoute(id string)
+	SaveNotifySink(notify.SinkConfig) error
+	DeleteNotifySink(id string)
+	TestNotifySink(notify.SinkConfig) error
+	GetNotifyLog() []notify.DeliveryEntry
+	ClearNotifyLog()
+	GetNotifyStats() notify.Stats
+	AreSinkCredentialsUnencrypted() bool
+	SelectCertFile() (string, error)
+	SelectKeyFile() (string, error)
+
+	StartSimulator(models.SimulatorConfig) error
+	StopSimulator() error
+	GetSimulatorStatus() models.SimulatorStatus
+	GetSimulatorConfig() models.SimulatorConfig
+	SaveSimulatorConfig(models.SimulatorConfig)
+	GetScenarioDurationSeconds() int
 
 	GetMessages(models.FilterCriteria) []models.SyslogMessage
 	ClearMessages()
@@ -102,6 +124,7 @@ func (u *ui) reload(fresh bool) {
 		u.s.loaded, u.s.conflict, u.s.locked = true, conflict, locked
 		u.s.stats, u.s.interfaces = stats, interfaces
 		u.setStatus(status)
+		u.simulator.loaded = false
 		u.open(u.page) // What the page shows is another engine's too.
 	})
 	u.refreshStorage()
@@ -151,6 +174,14 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:messages":
 		if batch, ok := eventData[[]models.SyslogMessage](name, data); ok {
 			u.box.post(func() { u.logs.receive(batch) })
+		}
+	case "syslog:delivery":
+		if e, ok := eventData[notify.DeliveryEntry](name, data); ok {
+			u.box.post(func() { u.routing.delivered(u, e) })
+		}
+	case "syslog:simulatorStatus":
+		if s, ok := eventData[models.SimulatorStatus](name, data); ok {
+			u.box.post(func() { u.simulator.status = s })
 		}
 	case "syslog:alerts":
 		if events, ok := eventData[[]models.AlertEvent](name, data); ok {

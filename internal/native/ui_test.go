@@ -26,6 +26,7 @@ import (
 	"SyslogStudio/internal/app"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/native/i18n"
+	"SyslogStudio/internal/notify"
 	"SyslogStudio/internal/search"
 )
 
@@ -44,11 +45,18 @@ type fakeApp struct {
 	stopped  int
 	prefs    map[string]string
 
+	// source is nil: what a test does not answer for, it must not be asked.
+	source
+
 	held, stored []models.SyslogMessage
 	cleared      int
 	queries      []models.QueryOptions
 	exports      []exportAsked
 	rules        []models.AlertRule
+	routes       []notify.Route
+	sinks        []notify.SinkConfig
+	simulator    models.SimulatorConfig
+	simulated    models.SimulatorStatus
 	stats        models.ServerStats
 }
 
@@ -249,6 +257,18 @@ func (w *window) shows(s string) bool {
 // click presses what carries the text given.
 func (w *window) click(label string) {
 	w.t.Helper()
+	w.clickOne(label, false)
+}
+
+// clickLast clicks the last of the buttons that say the same: a page's rather
+// than the header's, a dialog's rather than the page's.
+func (w *window) clickLast(label string) {
+	w.t.Helper()
+	w.clickOne(label, true)
+}
+
+func (w *window) clickOne(label string, last bool) {
+	w.t.Helper()
 	var at *image.Rectangle
 	var walk func(n input.SemanticNode, button *image.Rectangle)
 	walk = func(n input.SemanticNode, button *image.Rectangle) {
@@ -256,7 +276,7 @@ func (w *window) click(label string) {
 			b := n.Desc.Bounds
 			button = &b
 		}
-		if n.Desc.Label == label && button != nil && at == nil {
+		if n.Desc.Label == label && button != nil && (at == nil || last) {
 			at = button
 		}
 		for _, c := range n.Children {
