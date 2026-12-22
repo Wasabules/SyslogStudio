@@ -48,16 +48,16 @@
                 <option value="webview">{$_('interface.classic')}</option>
             </select>
         </div>
-        <span class="hint">
+        <span class="hint under">
             {choice.window === 'webview' ? $_('interface.classicHint') : $_('interface.nativeHint')}
         </span>
         {#if choice.window !== choice.running}
-            <div class="row">
+            <div class="row under">
                 <span class="hint">{$_('interface.nextStart')}</span>
                 <button class="action" disabled={leaving} on:click={restart}>{$_('interface.restart')}</button>
             </div>
         {/if}
-        <div class="row">
+        <div class="row under">
             <span class="hint">{$_('interface.reportHint')}</span>
             <button class="action" on:click={() => choice && openUrl(choice.report)}>{$_('interface.report')}</button>
         </div>
@@ -65,25 +65,29 @@
 {/if}
 
 <style>
-    .setting { display: flex; flex-direction: column; gap: 6px; }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    label { color: var(--text-secondary); font-size: 13px; }
+    /* The fields of Settings.svelte, whose styles stop at its own markup. */
+    .setting { display: flex; flex-direction: column; gap: 4px; }
+    .row { display: flex; align-items: center; gap: 12px; }
+    .under { padding-left: 172px; }
+    label { width: 160px; flex-shrink: 0; color: var(--text-secondary); font-size: 12px; }
     select {
-        background: var(--bg-tertiary);
+        flex: 1;
+        background: var(--bg-primary);
         color: var(--text-primary);
         border: 1px solid var(--border-color);
         border-radius: 4px;
-        padding: 6px 10px;
-        font-size: 13px;
+        padding: 5px 8px;
+        font-size: 12px;
     }
-    .hint { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+    .hint { color: var(--text-muted); font-size: 10px; font-style: italic; }
+    .row .hint { flex: 1; }
     .action {
         flex: none;
         background: var(--bg-tertiary);
         color: var(--text-primary);
         border: 1px solid var(--border-color);
         border-radius: 4px;
-        padding: 5px 12px;
+        padding: 4px 10px;
         font-size: 12px;
         cursor: pointer;
     }
