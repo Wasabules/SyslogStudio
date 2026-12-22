@@ -93,6 +93,7 @@ type ui struct {
 	backupBanner  backupBanner
 	rule          *ruleEditor
 	question      confirm
+	closing       closeDialog
 	// shown are the dialogs drawn so far in this frame, the one on top last,
 	// and wasShown those of the frame before.
 	shown, wasShown []*kit.Dialog
@@ -108,9 +109,10 @@ type ui struct {
 	zone     *time.Location
 	zoneName string
 	// zoneMode and zoneManual are the preference it comes from, systemZone the
-	// machine's own, and notifies whether alerts are the desktop's to say too.
+	// machine's own.
 	zoneMode, zoneManual, systemZone string
-	notifies                         bool
+
+	bell bell
 }
 
 func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string, wake func()) *ui {
@@ -122,7 +124,7 @@ func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string
 	u.zone, u.zoneName = readZone(prefs)
 	u.zoneMode, u.zoneManual = readZoneChoice(prefs)
 	u.systemZone = systemZone()
-	u.notifies = prefs["notifications"] != "false"
+	u.bell.on.Store(prefs["notifications"] != "false")
 	u.server.init()
 	u.logs.init(u, prefs)
 	return u
@@ -210,12 +212,20 @@ func (u *ui) update(gtx C) {
 	u.updateServer(gtx)
 }
 
-// layout draws the window.
-func (u *ui) layout(gtx C) D {
-	defer u.th.Root(gtx).Pop()
+// work does what other goroutines handed over.
+func (u *ui) work() {
 	for _, f := range u.box.take() {
 		f()
 	}
+}
+
+// nameTray has the tray's menu speak the window's language.
+func (u *ui) nameTray() { u.app.SetTrayLabels(u.tr.T("close.trayShow"), u.tr.T("close.trayQuit")) }
+
+// layout draws the window.
+func (u *ui) layout(gtx C) D {
+	defer u.th.Root(gtx).Pop()
+	u.work()
 	u.wasShown, u.shown = u.shown, u.wasShown[:0]
 	u.update(gtx)
 
@@ -264,6 +274,7 @@ func (u *ui) layout(gtx C) D {
 		}
 		u.question.layout(gtx, u)
 	}
+	u.closing.layout(gtx, u) // Whatever is shown, a lock included.
 	u.th.Toasts(&u.toasts).Layout(gtx)
 	return dims
 }

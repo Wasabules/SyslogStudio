@@ -31,6 +31,10 @@ type source interface {
 	StopServer() error
 	SavePreference(key, value string) error
 	QuitApplication()
+	HideToBackground()
+	CancelClose()
+	IsTrayAvailable() bool
+	SetTrayLabels(show, quit string)
 
 	GetAlertRules() []models.AlertRule
 	AddAlertRule(models.AlertRule) models.AlertRule
@@ -337,12 +341,15 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 		}
 	case "syslog:alerts":
 		if events, ok := eventData[[]models.AlertEvent](name, data); ok {
+			u.bell.ring(events)
 			u.box.post(func() { u.alerts.raised(events) })
 		}
 	case "syslog:cryptoProgress":
 		if p, ok := eventData[storage.CryptoProgress](name, data); ok {
 			u.box.post(func() { u.unlock.progress = p })
 		}
+	case "app:closeRequested":
+		u.box.post(u.askClose)
 	case "service:link":
 		go u.refreshService()
 	case "backup:status":

@@ -33,8 +33,8 @@ type tlsDialog struct {
 func (d *tlsDialog) show(u *ui) {
 	d.open, d.said, d.failed = true, "", ""
 	if d.caOpts.Algorithm == "" {
-		d.caOpts = models.CertOptions{Algorithm: "RSA-2048", ValidityDays: 3650, CommonName: "Syslog CA", Organization: title}
-		d.certOpts = models.CertOptions{Algorithm: "RSA-2048", ValidityDays: 3650, Organization: title, DNSNames: []string{"localhost"}}
+		d.caOpts = models.CertOptions{Algorithm: "RSA-2048", ValidityDays: 3650, CommonName: "Syslog CA", Organization: appName}
+		d.certOpts = models.CertOptions{Algorithm: "RSA-2048", ValidityDays: 3650, Organization: appName, DNSNames: []string{"localhost"}}
 	}
 	type found struct {
 		ips      []string

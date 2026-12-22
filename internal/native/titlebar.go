@@ -98,7 +98,7 @@ func (u *ui) brand(gtx C) D {
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(func(gtx C) D { return lamp(gtx, col, 9) }),
 		layout.Rigid(layout.Spacer{Width: 8}.Layout),
-		layout.Rigid(u.th.Label(14, u.th.C.Text, title).Bold().Layout),
+		layout.Rigid(u.th.Label(14, u.th.C.Text, appName).Bold().Layout),
 	)
 }
 

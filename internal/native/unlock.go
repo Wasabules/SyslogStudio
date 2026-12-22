@@ -187,7 +187,7 @@ func (s *unlockScreen) layout(gtx C, u *ui) D {
 	aim := "password"
 	parts := []layout.Widget{
 		middle(func(gtx C) D { return icon.Layout(gtx, "lock", 48, c.Accent) }),
-		centred(u.th.Label(20, c.Text, title).Bold()),
+		centred(u.th.Label(20, c.Text, appName).Bold()),
 	}
 	bar := orNil(s.busy && phases[s.progress.Phase] != "", s.bar(u))
 	var body []layout.Widget

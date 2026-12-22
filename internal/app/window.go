@@ -3,6 +3,7 @@ package app
 import (
 	"strconv"
 	"sync"
+	"time"
 
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/tray"
@@ -152,6 +153,23 @@ func (a *App) CancelClose() {}
 // interface actually uses.
 func (a *App) SetTrayLabels(show, quit string) {
 	a.trayController().SetLabels(tray.Labels{Show: show, Quit: quit})
+}
+
+// trayEvery is how often the tray's read-out counts the messages again: often
+// enough to be believed by whoever opens the menu, and next to nothing to ask.
+const trayEvery = 15 * time.Second
+
+func (a *App) watchTray(done <-chan struct{}) {
+	t := time.NewTicker(trayEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+			a.refreshTrayStatus()
+		}
+	}
 }
 
 // refreshTrayStatus rewrites the read-out line with what someone who cannot see

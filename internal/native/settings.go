@@ -196,7 +196,7 @@ func (u *ui) setZone(mode, zone string) {
 func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
 	f, t := &p.f, u.tr.T
 	f.begin()
-	p.dark, p.locale, p.hidden, p.notify = u.th.C.Dark, u.tr.Locale(), u.anonymous, u.notifies
+	p.dark, p.locale, p.hidden, p.notify = u.th.C.Dark, u.tr.Locale(), u.anonymous, u.bell.on.Load()
 	p.mode = u.zoneMode
 
 	var codes, names []string
@@ -233,7 +233,7 @@ func (p *generalPane) parts(gtx C, u *ui) []layout.Widget {
 		u.labelled("", u.hint(t("settings.timezoneHint"))),
 		u.labelled(t("settings.timezonePreview"), u.th.Code(12, u.th.C.Text, u.at(now)+"  "+abbreviation+" (UTC"+now.Format("-07:00")+")").Layout),
 		taken(f.tick(u, "notify", &p.notify, t("settings.systemNotifications")), &p.notify, func(on bool) {
-			u.notifies = on
+			u.bell.on.Store(on)
 			u.prefer("notifications", map[bool]string{true: "true", false: "false"}[on])
 		}),
 		u.labelled(t("close.setting"), taken(pick(f, u, "closing", &p.closing, []string{"ask", "background", "quit"},
@@ -350,6 +350,7 @@ func (u *ui) setLocale(locale string) {
 	}
 	u.tr = tr
 	u.logs.reshow() // The groups' names are texts.
+	go u.app.SetTrayLabels(tr.T("close.trayShow"), tr.T("close.trayQuit"))
 	u.prefer("locale", locale)
 }
 
@@ -358,7 +359,7 @@ const repository = "https://github.com/Wasabules/SyslogStudio"
 func (s *settingsDialog) aboutParts(u *ui) []layout.Widget {
 	s.about.begin()
 	return []layout.Widget{
-		u.th.Label(22, u.th.C.Text, title).Bold().Layout,
+		u.th.Label(22, u.th.C.Text, appName).Bold().Layout,
 		u.labelled(u.tr.T("settings.version"), u.th.Code(12, u.th.C.Text, u.version).Layout),
 		u.labelled(u.tr.T("settings.license"), u.th.Label(12, u.th.C.Text, "MIT").Layout),
 		u.labelled("GitHub", line(0, s.about.small(u, "github", kit.Ghost, strings.TrimPrefix(repository, "https://"), false, func() { go u.app.OpenURL(repository) }))),
