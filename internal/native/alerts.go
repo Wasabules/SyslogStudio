@@ -26,6 +26,8 @@ type alertsPage struct {
 	list    widget.List
 	rules   []models.AlertRule
 	history []models.AlertEvent
+	// since is what was raised since the history was asked for.
+	since []models.AlertEvent
 
 	add, clear widget.Clickable
 	toggle     clicks
@@ -47,13 +49,28 @@ type alertsPage struct {
 }
 
 func (p *alertsPage) enter(u *ui) {
-	ask(u, u.app.GetAlertRules, func(rules []models.AlertRule) { p.rules = rules })
-	ask(u, u.app.GetAlertHistory, func(h []models.AlertEvent) { p.history = lastOf(h, alertsKept) })
+	read(u, u.app.GetAlertRules, func(rules []models.AlertRule) { p.rules = rules })
+	p.since = nil
+	read(u, u.app.GetAlertHistory, func(h []models.AlertEvent) {
+		p.history = lastOf(joined(h, p.since, func(e models.AlertEvent) string { return e.ID }), alertsKept)
+	})
 }
 
 // raised takes alerts as they are raised.
 func (p *alertsPage) raised(events []models.AlertEvent) {
 	p.history = lastOf(append(p.history, events...), alertsKept)
+	p.since = lastOf(append(p.since, events...), alertsKept)
+}
+
+// joined is a list as it was read, and what arrived while it was: an answer
+// may have been made before that, or after, and then holds it already.
+func joined[T any](read, since []T, key func(T) string) []T {
+	for _, e := range since {
+		if !slices.ContainsFunc(read, func(o T) bool { return key(o) == key(e) }) {
+			read = append(read, e)
+		}
+	}
+	return read
 }
 
 func lastOf[T any](s []T, n int) []T { return s[max(0, len(s)-n):] }
@@ -123,8 +140,8 @@ func (p *alertsPage) update(gtx C, u *ui) {
 		p.write(newRule())
 	}
 	if p.clear.Clicked(gtx) {
-		p.history = nil
-		go u.app.ClearAlertHistory()
+		p.history, p.since = nil, nil
+		u.saves.add(u.app.ClearAlertHistory)
 	}
 	for i, r := range p.rules {
 		if p.toggle.of(r.ID).Clicked(gtx) {
@@ -155,12 +172,15 @@ func (p *alertsPage) update(gtx C, u *ui) {
 	}
 	if r, ok := p.written(); (f.save.Clicked(gtx) || enter) && ok && !f.saving && f.open {
 		f.saving = true
-		ask(u, func() bool {
+		done := false
+		u.save(func() error {
 			if r.ID != "" {
-				return u.app.UpdateAlertRule(r)
+				done = u.app.UpdateAlertRule(r)
+			} else {
+				done = u.app.AddAlertRule(r).ID != ""
 			}
-			return u.app.AddAlertRule(r).ID != ""
-		}, func(done bool) {
+			return nil
+		}, func(error) {
 			f.saving = false
 			if !done {
 				u.say(u.tr.T("alerts.saveFailed"), kit.StateBad)

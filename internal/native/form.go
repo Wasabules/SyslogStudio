@@ -71,9 +71,41 @@ type queue struct {
 	mu      sync.Mutex
 	waiting []func()
 	running bool
+	changes int // How many it was given that change something.
 }
 
 func (q *queue) add(work func()) {
+	q.mu.Lock()
+	q.changes++
+	q.mu.Unlock()
+	q.push(work)
+}
+
+func (q *queue) changed() int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.changes
+}
+
+// read is ask for what a page shows and lets one change. It waits for the
+// changes made before it, and asks again when there was one since: an answer
+// from before a change, shown after it, would undo it on screen, and for good
+// with the next thing saved from there.
+func read[T any](u *ui, get func() T, then func(T)) {
+	was := u.saves.changed()
+	u.saves.push(func() {
+		v := get()
+		u.box.post(func() {
+			if u.saves.changed() != was {
+				read(u, get, then)
+				return
+			}
+			then(v)
+		})
+	})
+}
+
+func (q *queue) push(work func()) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.waiting = append(q.waiting, work)

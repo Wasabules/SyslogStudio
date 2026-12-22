@@ -223,3 +223,14 @@ func TestADeliveryIsListedAsItIsMade(t *testing.T) {
 	w.u.onEvent("syslog:delivery", notify.DeliveryEntry{Time: time.Now(), SinkName: "Central", Target: "udp://10.0.0.9:514", Error: "no route to host"})
 	w.until("the delivery", func() bool { return w.shows("no route to host") && w.shows("Central") })
 }
+
+// A list read while something arrives shows it once, whichever came first.
+func TestWhatArrivesDuringAReadIsShownOnce(t *testing.T) {
+	key := func(s string) string { return s }
+	if got := joined([]string{"a", "b"}, []string{"b", "c"}, key); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Errorf("got %q", got)
+	}
+	if got := joined(nil, []string{"c"}, key); !slices.Equal(got, []string{"c"}) {
+		t.Errorf("got %q", got)
+	}
+}

@@ -33,7 +33,8 @@ type storagePane struct {
 var retentionPresets = []int{1, 7, 30, 90, 180, 365}
 
 func (p *storagePane) enter(u *ui) {
-	ask(u, u.app.GetStorageConfig, func(cfg models.StorageConfig) {
+	p.loaded, p.encryption.loaded = false, false
+	read(u, u.app.GetStorageConfig, func(cfg models.StorageConfig) {
 		p.cfg, p.loaded, p.dirty = cfg, true, false
 		p.cfg.Cleanup.At = cmp.Or(p.cfg.Cleanup.At, "03:00")
 		p.cfg.Cleanup.MonthDay = max(1, p.cfg.Cleanup.MonthDay)

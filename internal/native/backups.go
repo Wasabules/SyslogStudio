@@ -31,7 +31,7 @@ type backupsPane struct {
 }
 
 func (p *backupsPane) enter(u *ui) {
-	ask(u, u.app.GetBackupConfig, func(cfg models.BackupConfig) {
+	read(u, u.app.GetBackupConfig, func(cfg models.BackupConfig) {
 		cfg.Schedule.Every = cmp.Or(cfg.Schedule.Every, models.CleanupDaily)
 		cfg.Schedule.At = cmp.Or(cfg.Schedule.At, "03:00")
 		cfg.Schedule.MonthDay = max(1, cfg.Schedule.MonthDay)

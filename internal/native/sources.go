@@ -37,7 +37,7 @@ func (p *sourcesPane) enter(u *ui) {
 		templates []models.SourceTemplate
 		reread    models.HistoryReread
 	}
-	ask(u, func() answer {
+	read(u, func() answer {
 		return answer{u.app.GetSourceRules(), u.app.GetSourceTemplates(), u.app.GetHistoryReread()}
 	}, func(a answer) { p.rules, p.templates, p.reread = a.rules, a.templates, a.reread })
 }
