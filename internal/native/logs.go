@@ -828,6 +828,7 @@ func (p *logsPage) layout(gtx C) D {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(p.bar.layoutFor(p)),
 		layout.Rigid(p.frozenBar),
+		layout.Rigid(func(gtx C) D { return p.u.backupBanner.layout(gtx, p.u) }),
 		layout.Flexed(1, func(gtx C) D {
 			return layout.Flex{}.Layout(gtx,
 				layout.Flexed(1, p.list),

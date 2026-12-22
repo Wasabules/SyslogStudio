@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"SyslogStudio/internal/importer"
 	"SyslogStudio/internal/models"
 	"SyslogStudio/internal/native/kit"
 	"SyslogStudio/internal/notify"
@@ -99,6 +100,46 @@ type source interface {
 	ResetEncryptionPassword(password string) error
 	GetAutoStartError() string
 
+	GetBackupConfig() models.BackupConfig
+	SetBackupConfig(models.BackupConfig) error
+	GetBackupStatus() models.BackupStatus
+	GetBackupView() models.BackupView
+	ListBackups() models.BackupListing
+	BackupNow() error
+	SelectBackupDir() (string, error)
+	SelectBackupFile() (string, error)
+	SelectSSHKeyFile() (string, error)
+	DescribeBackup(path string) (models.BackupFile, error)
+	OpenBackup(ref models.BackupRef, password, keyPath string) (models.BackupView, error)
+	CloseBackup()
+	ImportBackup(ref models.BackupRef, password, keyPath string) (models.HistoryCopy, error)
+	ImportOpenBackup() (models.HistoryCopy, error)
+	RestoreBackupFile(ref models.BackupRef, password, keyPath string) error
+	SaveBackupDestinationForm(d models.BackupDestination, keyPath string) (models.BackupDestination, error)
+	TestBackupDestinationForm(d models.BackupDestination, keyPath string) models.BackupDestinationCheck
+	DeleteBackupDestination(id string) error
+
+	GetBackgroundSettings() models.BackgroundSettings
+	SetLaunchAtLogin(bool) error
+	SetAutoStartListeners(bool)
+	GetListenOnStart() bool
+	SetListenOnStart(bool)
+	GetSystemService() models.SystemServiceInfo
+	InstallSystemService(sealed, bringHistory bool) error
+	UninstallSystemService(purge, bringBack bool, password string) error
+	StartSystemService() error
+	StopSystemService() error
+	AllowServiceAccess() error
+	GetHistoryCopy() models.HistoryCopy
+
+	SelectLogFile() (string, error)
+	GetImportFormat() models.ImportFormat
+	PreviewLogFile(path string, format models.ImportFormat) (importer.Preview, error)
+	ImportLogFile(path string, persist bool, format models.ImportFormat) (importer.Result, error)
+
+	DownloadAndApplyUpdate() error
+	SkipUpdateVersion(version string)
+
 	GetSourceRules() []models.SourceRule
 	SaveSourceRule(models.SourceRule) (models.SourceRule, error)
 	DeleteSourceRule(id string)
@@ -140,6 +181,18 @@ type state struct {
 
 	storage      models.StorageStats
 	storageReady bool
+
+	// link is which engine the window drives, and service the system
+	// service's state, nil until it was asked.
+	link    models.ServiceLink
+	service *models.SystemServiceInfo
+	// backup is the backup under way or the last, view the one the history
+	// shows instead of the database, opened how far one is being opened, and
+	// copy how far a history copied into another has got.
+	backup models.BackupStatus
+	view   models.BackupView
+	opened float64
+	copy   models.HistoryCopy
 }
 
 // mailbox carries work to the goroutine that draws.
@@ -191,9 +244,20 @@ func (u *ui) reload(fresh bool) {
 		u.open(u.page) // What the page shows is another engine's too.
 	})
 	u.refreshStorage()
-	if conflict == "" && !locked {
-		u.warn()
+	// Known even behind a lock: the service needs no password of ours.
+	u.refreshService()
+	if conflict != "" || locked {
+		return
 	}
+	backup, view, copy := u.app.GetBackupStatus(), u.app.GetBackupView(), u.app.GetHistoryCopy()
+	u.box.post(func() {
+		u.s.backup, u.s.view, u.s.copy = backup, view, copy
+		if !u.updates.asked {
+			u.updates.asked = true
+			go u.checkOnStart()
+		}
+	})
+	u.warn()
 }
 
 // warn says what went wrong, or is wrong, before there was a window to say it.
@@ -219,15 +283,23 @@ func (u *ui) refreshStorage() {
 // open: nothing announces a message being written.
 const storageEvery = 5 * time.Second
 
+// serviceEvery is often enough for a banner, and rare enough to cost nothing.
+const serviceEvery = 30 * time.Second
+
 func (u *ui) watchStorage(done <-chan struct{}) {
 	t := time.NewTicker(storageEvery)
 	defer t.Stop()
+	// The service is another process: nothing announces that it stopped.
+	service := time.NewTicker(serviceEvery)
+	defer service.Stop()
 	for {
 		select {
 		case <-done:
 			return
 		case <-t.C:
 			u.refreshStorage()
+		case <-service.C:
+			u.refreshService()
 		}
 	}
 }
@@ -270,6 +342,24 @@ func (u *ui) onEvent(name string, data ...interface{}) {
 	case "syslog:cryptoProgress":
 		if p, ok := eventData[storage.CryptoProgress](name, data); ok {
 			u.box.post(func() { u.unlock.progress = p })
+		}
+	case "service:link":
+		go u.refreshService()
+	case "backup:status":
+		if s, ok := eventData[models.BackupStatus](name, data); ok {
+			u.box.post(func() { u.backingUp(s) })
+		}
+	case "backup:openProgress":
+		if p, ok := eventData[float64](name, data); ok {
+			u.box.post(func() { u.s.opened = p })
+		}
+	case "history:copy":
+		if c, ok := eventData[models.HistoryCopy](name, data); ok {
+			u.box.post(func() { u.copying(c) })
+		}
+	case "update:progress":
+		if p, ok := eventData[int](name, data); ok {
+			u.box.post(func() { u.updates.progress = p })
 		}
 	case "syslog:queryProgress":
 		if p, ok := eventData[map[string]any](name, data); ok {

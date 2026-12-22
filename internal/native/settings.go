@@ -27,6 +27,8 @@ type settingsTab int
 const (
 	tabGeneral settingsTab = iota
 	tabStorage
+	tabBackups
+	tabBackground
 	tabSources
 	tabDevices
 	tabAbout
@@ -34,11 +36,13 @@ const (
 )
 
 var settingsTabs = [tabCount]struct{ key, icon string }{
-	tabGeneral: {"settings.general", "sliders-horizontal"},
-	tabStorage: {"settings.storage", "database"},
-	tabSources: {"sources.tab", "route"},
-	tabDevices: {"sources.devicesTab", "network"},
-	tabAbout:   {"settings.about", "circle-alert"},
+	tabGeneral:    {"settings.general", "sliders-horizontal"},
+	tabStorage:    {"settings.storage", "database"},
+	tabBackups:    {"backup.tab", "archive"},
+	tabBackground: {"background.tab", "server"},
+	tabSources:    {"sources.tab", "route"},
+	tabDevices:    {"sources.devicesTab", "network"},
+	tabAbout:      {"settings.about", "circle-alert"},
 }
 
 // settingsDialog is Settings.svelte.
@@ -49,11 +53,13 @@ type settingsDialog struct {
 	lists [tabCount]widget.List
 	close widget.Clickable
 
-	general generalPane
-	storage storagePane
-	sources sourcesPane
-	devices devicesPane
-	about   form
+	general    generalPane
+	storage    storagePane
+	backups    backupsPane
+	background backgroundPane
+	sources    sourcesPane
+	devices    devicesPane
+	about      form
 }
 
 // show opens the settings on a section.
@@ -69,6 +75,8 @@ func (s *settingsDialog) enter(u *ui) {
 	}
 	s.general.enter(u)
 	s.storage.enter(u)
+	s.backups.enter(u)
+	s.background.enter(u)
 	s.sources.enter(u)
 	s.devices.enter(u)
 }
@@ -89,6 +97,10 @@ func (s *settingsDialog) layout(gtx C, u *ui) {
 		parts = s.general.parts(gtx, u)
 	case tabStorage:
 		parts = s.storage.parts(gtx, u)
+	case tabBackups:
+		parts = s.backups.parts(gtx, u)
+	case tabBackground:
+		parts = s.background.parts(u)
 	case tabSources:
 		parts = s.sources.parts(u)
 	case tabDevices:
@@ -113,9 +125,15 @@ func (s *settingsDialog) layout(gtx C, u *ui) {
 		)
 	}, atRight(u.th.Button(&s.close, kit.Secondary, u.tr.T("tls.close")).Layout))
 	if u.escaped(gtx, &s.dlg) || closed {
-		s.storage.keep(u, true) // What was being typed and not kept yet.
-		s.open = false
+		s.shut(u)
 	}
+}
+
+// shut closes the settings, and keeps what was being typed in them.
+func (s *settingsDialog) shut(u *ui) {
+	s.storage.keep(u, true)
+	s.backups.keep(u, true)
+	s.open = false
 }
 
 // generalPane is the settings of this window and of the application in it.
@@ -299,7 +317,13 @@ func (u *ui) checkUpdate(then func(models.UpdateInfo, error)) {
 	ask(u, func() answer {
 		info, err := u.app.CheckForUpdate()
 		return answer{info, err}
-	}, func(a answer) { then(a.info, a.err) })
+	}, func(a answer) {
+		if a.err == nil {
+			// Asked for, a version skipped before is offered again.
+			u.updates.found(a.info, "")
+		}
+		then(a.info, a.err)
+	})
 }
 
 // taken has a change of v by the control w acted on.

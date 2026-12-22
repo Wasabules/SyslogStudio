@@ -43,6 +43,8 @@ type filterBar struct {
 	clearLogs widget.Clickable
 	clearTip  kit.Tip
 	exportBtn widget.Clickable
+	importBtn widget.Clickable
+	importTip kit.Tip
 
 	typedAt time.Time // when a key was last typed that was not applied
 
@@ -196,6 +198,9 @@ func (b *filterBar) update(gtx C, p *logsPage) {
 	if b.sevClick.Clicked(gtx) {
 		p.menus.open(p.u, menuSeverity)
 	}
+	if b.importBtn.Clicked(gtx) {
+		p.u.openImport()
+	}
 	if b.exportBtn.Clicked(gtx) {
 		p.menus.open(p.u, menuExport)
 	}
@@ -262,6 +267,7 @@ func (b *filterBar) layout(gtx C, p *logsPage) D {
 		th.Button(&b.savedBtn, kit.Tertiary, saved).Smaller().Layout,
 		u.tipped(&b.clearTip, u.tr.T("filter.clearAllLogs"), th.Button(&b.clearLogs, kit.Tertiary, u.tr.T("filter.clear")).Smaller().Layout),
 		th.Button(&b.exportBtn, kit.Tertiary, u.tr.T("filter.export")).WithIcon("chevron-down").Smaller().Layout,
+		u.tipped(&b.importTip, u.tr.T("import.title"), th.Button(&b.importBtn, kit.Tertiary, u.tr.T("filter.import")).Smaller().Layout),
 	)
 	return band(gtx, th.C.Card, layout.Inset{Left: 12, Right: 12, Top: 6, Bottom: 6}, func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
