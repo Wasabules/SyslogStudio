@@ -63,7 +63,7 @@ type ui struct {
 	page      int
 	nav       [5]navButton
 	ghost     navButton
-	settings  navButton
+	gear      navButton
 	theme     navButton
 	anonymous bool
 	showReal  widget.Clickable
@@ -77,13 +77,28 @@ type ui struct {
 	routing   routingPage
 	simulator simulatorPage
 
+	settings settingsDialog
+	rule     *ruleEditor
+	question confirm
+	// shown are the dialogs drawn so far in this frame, the one on top last,
+	// and wasShown those of the frame before.
+	shown, wasShown []*kit.Dialog
+
+	// speak reads the interface's texts in another language.
+	speak func(locale string) (*i18n.Catalog, error)
+
 	toasts kit.Toasts
+	saves  queue
 
 	// masks are the stand-ins anonymous mode shows; zone is where the times
 	// shown are, and zoneName its name as an export is told it.
 	masks    *anonymize.Mapping
 	zone     *time.Location
 	zoneName string
+	// zoneMode and zoneManual are the preference it comes from, systemZone the
+	// machine's own, and notifies whether alerts are the desktop's to say too.
+	zoneMode, zoneManual, systemZone string
+	notifies                         bool
 }
 
 func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string, wake func()) *ui {
@@ -93,6 +108,9 @@ func newUI(src source, tr *i18n.Catalog, prefs map[string]string, version string
 	u.anonymous = prefs["anonymous"] == "true"
 	u.masks = anonymize.New()
 	u.zone, u.zoneName = readZone(prefs)
+	u.zoneMode, u.zoneManual = readZoneChoice(prefs)
+	u.systemZone = systemZone()
+	u.notifies = prefs["notifications"] != "false"
 	u.server.init()
 	u.logs.init(u, prefs)
 	return u
@@ -116,11 +134,11 @@ func (u *ui) tell(text string, kind kit.State) { u.box.post(func() { u.say(text,
 
 // prefer keeps a preference where both windows read it.
 func (u *ui) prefer(key, value string) {
-	go func() {
+	u.saves.add(func() {
 		if err := u.app.SavePreference(key, value); err != nil {
 			slog.Warn("a preference was not kept", "preference", key, "error", err)
 		}
-	}()
+	})
 }
 
 func (u *ui) setDark(dark bool) {
@@ -171,8 +189,8 @@ func (u *ui) update(gtx C) {
 	if u.showReal.Clicked(gtx) {
 		u.setAnonymous(gtx, false)
 	}
-	if u.settings.click.Clicked(gtx) {
-		u.toasts.Add(u.tr.T("native.notYet"), kit.StateValue, gtx.Now)
+	if u.gear.click.Clicked(gtx) {
+		u.settings.show(u, tabGeneral)
 	}
 	if u.quit.Clicked(gtx) {
 		go u.app.QuitApplication()
@@ -186,6 +204,7 @@ func (u *ui) layout(gtx C) D {
 	for _, f := range u.box.take() {
 		f()
 	}
+	u.wasShown, u.shown = u.shown, u.wasShown[:0]
 	u.update(gtx)
 
 	// A Flex child is not clipped to its own area, so the background is
@@ -214,6 +233,11 @@ func (u *ui) layout(gtx C) D {
 		case pageRouting:
 			u.routing.overlay(gtx, u)
 		}
+		u.settings.layout(gtx, u)
+		if u.rule != nil && u.rule.layout(gtx, u) {
+			u.rule = nil
+		}
+		u.question.layout(gtx, u)
 	}
 	u.th.Toasts(&u.toasts).Layout(gtx)
 	return dims
@@ -322,7 +346,7 @@ func (u *ui) sidebar(gtx C) D {
 			column(
 				layout.Rigid(func(gtx C) D { return u.navItem(gtx, &u.ghost, "ghost", "", ghostTip, u.anonymous) }),
 				layout.Rigid(func(gtx C) D {
-					return u.navItem(gtx, &u.settings, "settings", "", u.tr.T("settings.title"), false)
+					return u.navItem(gtx, &u.gear, "settings", "", u.tr.T("settings.title"), false)
 				}),
 				gap,
 				layout.Rigid(func(gtx C) D { return u.navItem(gtx, &u.theme, themeIcon, "", themeTip, false) }),

@@ -228,6 +228,20 @@ func readZone(prefs map[string]string) (*time.Location, string) {
 	return time.Local, ""
 }
 
+// readZoneChoice is the same preference as the settings show it: automatic, UTC
+// or a zone chosen by hand, and which.
+func readZoneChoice(prefs map[string]string) (mode, zone string) {
+	var p struct{ Mode, Zone string }
+	_ = json.Unmarshal([]byte(prefs["timezone"]), &p) // Never chosen, or not readable: automatic.
+	if _, err := time.LoadLocation(p.Zone); err != nil {
+		p.Zone = ""
+	}
+	if p.Mode != "utc" && (p.Mode != "manual" || p.Zone == "") {
+		p.Mode = "auto"
+	}
+	return p.Mode, p.Zone
+}
+
 // savedFilter is a filter given a name, as lib/savedFilters.ts keeps it.
 type savedFilter struct {
 	ID       string                `json:"id"`

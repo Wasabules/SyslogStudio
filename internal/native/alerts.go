@@ -150,7 +150,7 @@ func (p *alertsPage) update(gtx C, u *ui) {
 		f.regexMode = !f.regexMode
 	}
 	enter, _ := submitted(gtx, &f.name, &f.pattern, &f.host, &f.app, &f.cooldown)
-	if f.cancel.Clicked(gtx) || escaped(gtx) {
+	if f.cancel.Clicked(gtx) || u.escaped(gtx, nil) {
 		f.open = false
 	}
 	if r, ok := p.written(); (f.save.Clicked(gtx) || enter) && ok && !f.saving && f.open {
@@ -176,11 +176,14 @@ func (p *alertsPage) update(gtx C, u *ui) {
 // keep has the application make a change the page already shows, and shows what
 // there is when it could not.
 func (p *alertsPage) keep(u *ui, change func() bool, failed string) {
-	ask(u, change, func(done bool) {
-		if !done {
+	u.saves.add(func() {
+		if change() {
+			return
+		}
+		u.box.post(func() {
 			u.say(u.tr.T(failed), kit.StateBad)
 			p.enter(u)
-		}
+		})
 	})
 }
 

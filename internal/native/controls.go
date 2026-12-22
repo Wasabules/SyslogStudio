@@ -62,6 +62,12 @@ func (f *form) reads() bool { return len(f.wasWrong) == 0 }
 // anything was since it was last asked.
 func (f *form) submitted() bool { return f.entered }
 
+func (f *form) changed() bool {
+	was := f.touched
+	f.touched = false
+	return was
+}
+
 // touch redraws: what was changed may show or hide what was drawn above it.
 func (f *form) touch(gtx C) {
 	f.touched = true
@@ -167,6 +173,34 @@ func (f *form) figure(u *ui, name string, v *int, least, most int, looks ...look
 	}, looks)
 }
 
+// maybe is a whole number, or nothing: 0.
+func (f *form) maybe(u *ui, name string, v *int, hint string, most int, looks ...look) layout.Widget {
+	b := member(&f.fields, name)
+	b.ed.Filter, b.ed.MaxLen = "0123456789", 9
+	value := b.last
+	if n, _ := strconv.Atoi(b.last); n != *v {
+		value = strconv.Itoa(*v)
+	}
+	return f.field(u, name, value, hint, func(s string) bool {
+		n, err := strconv.Atoi(s)
+		if s != "" && (err != nil || n > most) {
+			return false
+		}
+		*v = n
+		return true
+	}, looks)
+}
+
+// typing says whether a field has the focus.
+func (f *form) typing(gtx C) bool {
+	for _, b := range f.fields {
+		if gtx.Focused(&b.ed) {
+			return true
+		}
+	}
+	return false
+}
+
 // pick is one of several values, by the names they are shown under.
 func pick[T comparable](f *form, u *ui, name string, v *T, values []T, names []string, width unit.Dp) layout.Widget {
 	s := member(&f.picks, name)
@@ -221,7 +255,12 @@ func (f *form) big(u *ui, name string, kind kit.ButtonKind, label string, disabl
 
 // cross removes what it is beside.
 func (f *form) cross(u *ui, name, label string, disabled bool, do func()) layout.Widget {
-	w := f.button(u, name, func(b *widget.Clickable) kit.ButtonStyle { return u.th.IconButton(b, "x").Off(disabled) }, do)
+	return f.icon(u, name, "x", label, disabled, do)
+}
+
+// icon is a button that shows a drawing, and says what it does in a tip.
+func (f *form) icon(u *ui, name, glyph, label string, disabled bool, do func()) layout.Widget {
+	w := f.button(u, name, func(b *widget.Clickable) kit.ButtonStyle { return u.th.IconButton(b, glyph).Off(disabled) }, do)
 	return u.tipped(member(&f.tips, name), label, w)
 }
 
@@ -243,6 +282,15 @@ func (f *form) path(u *ui, name string, v *string, hint string, choose func() (s
 	return beside(8, f.text(u, name, v, hint, looks...), browse)
 }
 
+// masked is a text a person wrote, which may name a machine, as anonymous mode
+// shows it.
+func (u *ui) masked(s string) string {
+	if u.anonymous {
+		return u.masks.Text(s)
+	}
+	return s
+}
+
 // beside is a control that takes the room there is, and one after it.
 func beside(gap unit.Dp, w, after layout.Widget) layout.Widget {
 	return func(gtx C) D {
@@ -260,7 +308,9 @@ func beside(gap unit.Dp, w, after layout.Widget) layout.Widget {
 // modal draws a dialog of parts that scroll, and says whether it was closed:
 // by its cross, its backdrop, or Escape, which a list open in it takes first.
 func (u *ui) modal(gtx C, d *kit.Dialog, title string, width unit.Dp, list *widget.List, parts []layout.Widget, actions layout.Widget) bool {
+	u.shown = append(u.shown, d)
+	closed := d.Dismissed(gtx) // Before the layout, which lets go of clicks nobody read.
 	u.th.Dialog(d, title).Wide(width).Fitted().Layout(gtx,
 		func(gtx C) D { return u.scrolled(gtx, list, 9, parts) }, actions)
-	return d.Dismissed(gtx) || escaped(gtx)
+	return u.escaped(gtx, d) || closed
 }
