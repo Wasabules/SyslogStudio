@@ -18,7 +18,7 @@
     "svelte": "^5.59.2",
     "svelte-check": "^4.7.9",
     "tslib": "^2.9.1",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.1"
   },
   "dependencies": {
